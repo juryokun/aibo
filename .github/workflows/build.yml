@@ -1,0 +1,53 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      # SHA-256 リポジトリの取得には v6.0.3 以降が必要
+      - uses: actions/checkout@v7
+      # pnpm の版は package.json の packageManager に従う
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: rustup component add rustfmt clippy
+      - uses: Swatinem/rust-cache@v2
+
+      # 以下は docs/coding.md の「コミット前の確認」と同じ順
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+      - name: アプリと CLI をビルドする
+        run: |
+          pnpm dlx @tauri-apps/cli@2.13.1 build
+          cargo build --release --locked -p aibo-cli
+      - name: 成果物をまとめる
+        # upload-artifact は実行権限を保たないので tar にする
+        run: |
+          tar -czf aibo-macos-arm64.tar.gz \
+            -C target/release/bundle/macos aibo.app \
+            -C "$PWD/target/release" aibo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aibo-macos-arm64
+          path: aibo-macos-arm64.tar.gz
+          if-no-files-found: error
