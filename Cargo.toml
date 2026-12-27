@@ -1,3 +1,3 @@
 [workspace]
-members = ["crates/aibo-core"]
+members = ["crates/aibo-core", "crates/aibo-cli"]
 resolver = "2"

@@ -1,0 +1,12 @@
+[package]
+name = "aibo-cli"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "aibo"
+path = "src/main.rs"
+
+[dependencies]
+aibo-core = { path = "../aibo-core" }
+chrono = "0.4"
