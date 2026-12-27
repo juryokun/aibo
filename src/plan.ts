@@ -1,5 +1,5 @@
 // 見込みの画面
-import { esc, rowAttr, statusHtml, titleLink } from './html';
+import { button, esc, rowAttr, statusHtml, titleLink } from './html';
 import type { PlanView } from './types';
 
 export function planScreen(v: PlanView) {
@@ -17,7 +17,17 @@ export function planScreen(v: PlanView) {
    ${t.cells.map((c, i) => `<td class="${v.days[i].off ? 'off' : ''} ${c.due ? 'dl' : ''} ${c.on ? 'st' : ''}">${c.time ? `<div class="bar" style="background:${esc(t.color)}">${c.time}</div>` : ''}</td>`).join('')}</tr>`,
     )
     .join('');
-  return `<div class="card"><h2>終了見込み（5週間）</h2>
+  const weeks = [1, 2, 3, 4]
+    .map((n) =>
+      button(
+        'weeks',
+        `${n}週間`,
+        `data-value="${n}"`,
+        v.weeks === n ? 'primary' : '',
+      ),
+    )
+    .join('');
+  return `<div class="card"><h2>終了見込み</h2><div class="row filters">${weeks}</div>
    <div class="sub">1日の割当可能時間 ＝ 勤務 ${v.work} − その日の定例（半休・時間休・休出はその日の勤務時間で計算）。赤線は期限、黄線は実施日、数字はその日の割当時間。</div>
    <div id="wide"><table class="gantt"><tr><th class="name">タスク</th>${head}</tr>
    ${rows || `<tr><td class="sub name">未完了のタスクはありません</td></tr>`}</table></div></div>`;

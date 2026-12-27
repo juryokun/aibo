@@ -58,7 +58,8 @@ function exceptionCard(v: SettingsView) {
   const range = (name: 'from' | 'to', label: string) =>
     `<input type="date" value="${v[name]}" data-change="exRange" data-field="${name}" data-k="ex-${name}" aria-label="${label}">`;
   return `<div class="card"><h2>休日・勤務の例外</h2>
-   <form id="dayAdd" class="row"><input type="date" name="from" required aria-label="日付"> 〜 <input type="date" name="to" aria-label="終了日（期間の場合）">
+   <form id="dayAdd" class="row"><label>日付 <input type="date" name="from" required></label>
+    <label>（〜 終了日 <input type="date" name="to">）</label>
     <select name="type" data-work="${esc(v.work)}" aria-label="区分">${options(DAY_TYPES, 'off')}</select>
     <label>時間 ${durBox('', 'name="value" disabled')}</label><button class="btn primary">登録</button></form>
    <p class="sub">同じ日を登録し直すと上書きします。「時間」は、時間休なら休む時間、休出なら働く時間です。期間で登録する場合、休出以外は土日を飛ばします。</p>
@@ -71,14 +72,16 @@ function exceptionCard(v: SettingsView) {
 
 function recurrenceCard(v: SettingsView) {
   const projects = v.projects.map((p) => [p.id, p.name]);
-  const weekdays = WEEKDAYS.map((w, i) => [i + 1, `${w}曜`]);
   const rows = v.recurrences
     .map((r) => {
       const attr = (field: string) =>
         `data-change="recur" data-id="${r.id}" data-field="${field}" data-k="${field}-r${r.id}"`;
       let arg = '—';
       if (r.cycle === 'weekly')
-        arg = `<select ${attr('arg')} aria-label="曜日">${options(weekdays, r.arg)}</select>`;
+        arg = WEEKDAYS.map(
+          (w, i) =>
+            `<label><input type="checkbox" value="${i + 1}" data-change="recur" data-id="${r.id}" data-field="weekday" data-k="weekday${i + 1}-r${r.id}" ${r.weekdays.includes(i + 1) ? 'checked' : ''}>${w}</label>`,
+        ).join(' ');
       if (r.cycle === 'monthly')
         arg = `<input type="number" min="1" max="31" value="${r.arg}" ${attr('arg')} aria-label="日">日`;
       return `<tr><td><input value="${esc(r.name)}" ${attr('name')} aria-label="名称"></td>
@@ -92,6 +95,14 @@ function recurrenceCard(v: SettingsView) {
    ${button('add_recurrence', '＋ 定例を追加')} <span class="sub">休日にあたる回はスキップします。</span></div>`;
 }
 
+const deleteProject = (id: number) =>
+  button(
+    'delete_project',
+    state.confirmProject === id ? '本当に削除する' : '削除',
+    `data-id="${id}"`,
+    'bad',
+  );
+
 function projectCard(v: SettingsView) {
   const rows = v.active
     .map((p, i) => {
@@ -102,7 +113,7 @@ function projectCard(v: SettingsView) {
       ) =>
         `<input type="${type}" value="${esc(p[field])}" data-change="project_field" data-id="${p.id}" data-field="${field}" data-k="${field}-p${p.id}" aria-label="${label}">`;
       return `<tr><td>${input('color', 'color', '色')}</td><td>${input('name', 'text', '名称')}</td><td>${input('code', 'text', '勤怠コード')}</td>
-     <td>${button('move_project_up', '↑', `data-id="${p.id}" aria-label="上へ" ${i ? '' : 'disabled'}`)} ${button('archive_project', 'アーカイブ', `data-id="${p.id}"`)}</td></tr>`;
+     <td>${button('move_project_up', '↑', `data-id="${p.id}" aria-label="上へ" ${i ? '' : 'disabled'}`)} ${button('archive_project', 'アーカイブ', `data-id="${p.id}"`)} ${deleteProject(p.id)}</td></tr>`;
     })
     .join('');
   const archived = v.archived
@@ -110,7 +121,7 @@ function projectCard(v: SettingsView) {
       (
         p,
       ) => `<tr><td>${pname(p)}</td><td class="sub">${esc(p.code)}</td><td class="sub">累計実績 ${p.actual}</td>
-     <td>${button('restore_project', '元に戻す', `data-id="${p.id}"`)}</td></tr>`,
+     <td>${button('restore_project', '元に戻す', `data-id="${p.id}"`)} ${deleteProject(p.id)}</td></tr>`,
     )
     .join('');
   return `<div class="card"><h2>プロジェクト（上ほど優先）</h2><table><tr><th>色</th><th>名称</th><th>勤怠コード</th><th></th></tr>${rows}</table>

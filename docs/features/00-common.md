@@ -30,7 +30,7 @@ raycast/            Script Command
 | 実績 | start_timer, stop_timer, discard_timer, set_timer_start, add_manual_entry, update_entry, delete_entry, overlaps, set_day_total, reset_day_total, day_summary, month_report |
 | 定例 | save_recurrence, delete_recurrence, recurrences_on, log_recurrence, recurrence_actual |
 | 暦 | work_minutes(date), set_exceptions(from, to, type, minutes), set_exception_type, set_exception_minutes, delete_exception |
-| プロジェクト | save_project, move_project_up, archive_project, restore_project |
+| プロジェクト | save_project, move_project_up, archive_project, restore_project, delete_project |
 | 一括編集 | get_draft, save_draft, preview_draft, apply_draft, discard_draft |
 | 設定 | get_settings, save_settings, save_rules |
 
@@ -60,16 +60,16 @@ CREATE TABLE tasks(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCE
   due TEXT, start_date TEXT, start_type TEXT NOT NULL DEFAULT 'after',  -- after | on
   pinned INTEGER NOT NULL DEFAULT 0, done_date TEXT,                    -- NULL なら未完了
   held INTEGER NOT NULL DEFAULT 0, hold_reason TEXT NOT NULL DEFAULT '', resume_date TEXT,
-  memo TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '');
+  memo TEXT NOT NULL DEFAULT '', ticket TEXT NOT NULL DEFAULT '');
 CREATE TABLE entries(id INTEGER PRIMARY KEY, date TEXT NOT NULL, project_id INTEGER NOT NULL REFERENCES projects,
   task_id INTEGER REFERENCES tasks, recur_id INTEGER,   -- recur は削除後も値を残す
   minutes INTEGER NOT NULL, start_time TEXT, end_time TEXT,
   memo TEXT NOT NULL DEFAULT '', is_adjust INTEGER NOT NULL DEFAULT 0);  -- 手修正の行は minutes が負になりうる
 CREATE TABLE recurrences(id INTEGER PRIMARY KEY, name TEXT NOT NULL, project_id INTEGER NOT NULL REFERENCES projects,
-  minutes INTEGER NOT NULL, cycle TEXT NOT NULL, arg INTEGER NOT NULL DEFAULT 1);  -- daily | weekly(1=月..5=金) | monthly(1..31)
+  minutes INTEGER NOT NULL, cycle TEXT NOT NULL, arg INTEGER NOT NULL DEFAULT 1);  -- daily | weekdays(曜日のビット和。月=1,火=2,水=4,木=8,金=16) | monthly(1..31)。weekly(1=月..5=金)は以前の版の形で、読むだけ
 CREATE TABLE day_exceptions(date TEXT PRIMARY KEY, type TEXT NOT NULL, work_min INTEGER NOT NULL);  -- off | half | hourly | work
 CREATE TABLE rules(key TEXT PRIMARY KEY, position INTEGER NOT NULL, enabled INTEGER NOT NULL);
-CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- work_min, urgent_days, buffer_project_id, report_unit
+CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- work_min, urgent_days, buffer_project_id
 CREATE TABLE timer(id INTEGER PRIMARY KEY CHECK(id=1), project_id INTEGER NOT NULL, task_id INTEGER,
   recur_id INTEGER, memo TEXT NOT NULL DEFAULT '', started_at TEXT NOT NULL);  -- ISO 8601
 ```
@@ -78,21 +78,22 @@ CREATE TABLE timer(id INTEGER PRIMARY KEY CHECK(id=1), project_id INTEGER NOT NU
 - プロジェクト: 「バッファ」1件（`buffer_project_id` に設定）
 - 定例: 「割込み対応」バッファ、30分、毎営業日
 - ルール（順に）: pin, urgent, imp, due, proj が有効。wip, small は無効
-- 設定: work_min=450, urgent_days=3, report_unit=hm
+- 設定: work_min=450, urgent_days=3
 
 ## 時間の書式
 - 表示: `1h30m`、`2h`、`45m`、0分は `0h`
 - 入力: NFKC で全角を半角にし、小文字化、空白除去、`時間`→`h`、`分`→`m` の後に解釈する
-- 数字だけの場合の単位は欄で決まる。**予定・残り・勤務時間は「時間」、実績・定例は「分」**
+- 単位のない整数は、**1桁なら時間、2桁以上なら分**（どの欄も同じ）。単位のない小数は時間
+- `1h30` のように `h` の後の `m` がなければ補う
 - 1分未満は四捨五入する
 - 読めない入力は反映せず、元の値に戻して「工数は 1h30m、45m、1:30 の形で入力してください」を表示する
 - タスクの予定工数だけは空欄を受け付ける（未入力。表示も空欄）
 
-| ID | 入力（単位） | 分 |
+| ID | 入力 | 分 |
 |---|---|---|
 | FMT-01 | `1h30m` / `1h30` / `1.5h` / `1:30` | 90 |
 | FMT-02 | `45m` | 45 |
-| FMT-03 | `2`（時間の欄） / `90`（分の欄） | 120 / 90 |
+| FMT-03 | `2` / `90` | 120 / 90 |
 | FMT-04 | `１時間30分`（全角数字） | 90 |
 | FMT-05 | `abc` / `1:75` / 空文字 | エラー |
 | FMT-06 | 表示: 150分 / 60分 / 45分 / 0分 | `2h30m` / `1h` / `45m` / `0h` |

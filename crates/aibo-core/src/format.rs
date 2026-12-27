@@ -4,13 +4,6 @@ use unicode_normalization::UnicodeNormalization;
 
 pub const DURATION_ERROR: &str = "工数は 1h30m、45m、1:30 の形で入力してください";
 
-/// 数字だけの入力をどの単位で読むか
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Unit {
-    Hours,
-    Minutes,
-}
-
 fn digits(s: &str) -> Option<i64> {
     if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -30,7 +23,7 @@ fn decimal(s: &str) -> Option<f64> {
 }
 
 /// 読めなければ None。戻り値は分。
-pub fn parse_duration(input: &str, unit: Unit) -> Option<i64> {
+pub fn parse_duration(input: &str) -> Option<i64> {
     let v: String = input.nfkc().collect::<String>().to_lowercase();
     let v: String = v.chars().filter(|c| !c.is_whitespace()).collect();
     let v = v.replace("時間", "h").replace('分', "m");
@@ -52,11 +45,11 @@ pub fn parse_duration(input: &str, unit: Unit) -> Option<i64> {
         let minutes = digits(m).filter(|&n| m.len() <= 2 && n < 60)?;
         return Some(digits(h)? * 60 + minutes);
     }
-    let n = decimal(&v)?;
-    Some(match unit {
-        Unit::Hours => (n * 60.0).round() as i64,
-        Unit::Minutes => n.round() as i64,
-    })
+    // 単位がない整数は、1桁なら時間、2桁以上なら分。小数は時間
+    if let Some(n) = digits(&v) {
+        return Some(if v.len() == 1 { n * 60 } else { n });
+    }
+    Some((decimal(&v)? * 60.0).round() as i64)
 }
 
 /// `1h30m` `2h` `45m` `0h`。負の値は先頭に `-`。

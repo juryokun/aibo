@@ -94,7 +94,7 @@ impl Added {
             hold_reason: String::new(),
             resume_date: None,
             memo: String::new(),
-            url: String::new(),
+            ticket: String::new(),
         }
     }
 }

@@ -13,9 +13,13 @@ export const state = {
     from: null,
     to: null,
   } as TaskFilter,
+  /** 見込み画面で表示する週の数 */
+  planWeeks: 2,
   /** 詳細パネルで開いているタスク */
   detailId: null as number | null,
   confirmDelete: false,
+  /** 設定画面で削除の確認中のプロジェクト */
+  confirmProject: null as number | null,
   /** 工数画面の月（空は今月）と、内訳を出しているセル */
   month: '',
   cell: null as Cell | null,

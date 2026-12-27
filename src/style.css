@@ -300,9 +300,24 @@ td > .link {
   width: 100%;
   font-size: 14px;
 }
+.effort {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.effort h2 {
+  margin-bottom: 6px;
+}
+.effort p {
+  margin: 4px 0 0;
+}
+.stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
 .stat b {
-  display: block;
-  font-size: 20px;
+  font-size: 14px;
   color: var(--text);
 }
 .running {

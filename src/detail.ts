@@ -72,19 +72,19 @@ export function detailPanel(d: Detail) {
      ],
      d.startType,
    )}
+   <label>チケット番号<input value="${esc(d.ticket)}" data-change="field" data-field="ticket" ${id} ${key('ticket')}></label>
    <label>ピン留め（最優先）<span><input type="checkbox" style="width:auto" data-change="field" data-field="pinned" ${id} ${key('pinned')} ${d.pinned ? 'checked' : ''}></span></label>
    ${d.done ? field('doneDate', '完了日', 'date', d.doneDate) : ''}
    ${d.held ? field('holdReason', '保留の理由・待ち相手', 'text', d.holdReason) + field('resumeDate', '再開予定日', 'date', d.resumeDate) : ''}
   </div></div>
-  <div class="card"><h2>工数と見込み</h2><div class="grid stat">
-   <label>予定工数${durBox(d.est, `data-change="field" data-field="est" ${id} ${key('est')}`)}</label>
-   <div class="sub">実績<b>${d.actual}</b>${d.adjust ? `うち手修正 ${d.adjust}` : ''}</div>
-   ${d.over ? `<div class="sub">予定超過<b class="bad">${d.over}</b></div>` : ''}
-   <div class="sub">終了見込み<b>${d.end ?? '—'}</b>${status}</div></div>
-   ${d.alloc ? `<p class="sub" style="margin-bottom:0">割当予定：${d.alloc.join(' ／ ')}</p>` : ''}</div>
-  <div class="card"><h2>メモ・リンク ${d.webUrl ? `<button class="link" data-act="open_url" ${id}>🔗 開く</button>` : ''}</h2>
-   <div class="grid" style="grid-template-columns:1fr"><textarea rows="5" placeholder="作業内容・決定事項など" data-change="field" data-field="memo" ${id} ${key('memo')}>${esc(d.memo)}</textarea>
-   <input type="url" placeholder="https://（チケットや資料のURL）" value="${esc(d.url)}" data-change="field" data-field="url" ${id} ${key('url')}></div></div>
+  <div class="card effort"><h2>工数と見込み</h2><div class="stat">
+   <label>予定 ${durBox(d.est, `data-change="field" data-field="est" ${id} ${key('est')}`)}</label>
+   <span class="sub">実績 <b>${d.actual}</b>${d.adjust ? `（うち手修正 ${d.adjust}）` : ''}</span>
+   ${d.over ? `<span class="sub">予定超過 <b class="bad">${d.over}</b></span>` : ''}
+   <span class="sub">終了見込み <b>${d.end ?? '—'}</b> ${status}</span></div>
+   ${d.alloc ? `<p class="sub">割当予定：${d.alloc.join(' ／ ')}</p>` : ''}</div>
+  <div class="card"><h2>メモ</h2>
+   <div class="grid" style="grid-template-columns:1fr"><textarea rows="5" placeholder="作業内容・決定事項など" data-change="field" data-field="memo" ${id} ${key('memo')}>${esc(d.memo)}</textarea></div></div>
   <div class="card"><h2>日ごとの実績</h2>${days}
    <form id="detailAdd" class="addrec"><div class="sub">記録を追加</div>
    <div class="row"><input type="date" name="date" value="${d.today}" max="${d.today}" aria-label="日付" required></div>

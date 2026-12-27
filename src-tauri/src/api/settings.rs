@@ -1,7 +1,9 @@
 //! 設定画面（プロジェクト、定例、ルール、稼働条件、休日・勤務の例外）
 
-use super::{date_of, duration, frame, hours_value, id_arg, label_date, merge, str_arg, text, Res};
-use aibo_core::format::{format_duration, Unit};
+use super::{
+    date_of, duration, duration_value, frame, id_arg, label_date, merge, str_arg, text, Res,
+};
+use aibo_core::format::format_duration;
 use aibo_core::{Core, Cycle, DayType, Project, ProjectInput, RecurrenceInput, Rule};
 use chrono::{Datelike, Months, NaiveDate, NaiveDateTime};
 use serde_json::{json, Value};
@@ -95,7 +97,7 @@ fn view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
         .map(|r| {
             let (cycle, arg) = match r.cycle {
                 Cycle::Daily => ("daily", 0),
-                Cycle::Weekly(n) => ("weekly", n),
+                Cycle::Weekly(_) => ("weekly", 0),
                 Cycle::Monthly(n) => ("monthly", n),
             };
             json!({
@@ -105,6 +107,7 @@ fn view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                 "minutes": format_duration(r.minutes),
                 "cycle": cycle,
                 "arg": arg,
+                "weekdays": r.cycle.weekdays(),
             })
         })
         .collect();
@@ -150,7 +153,7 @@ fn view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
 
 /// 設定画面の操作でなければ None
 pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> Option<Res<Value>> {
-    const NAMES: [&str; 16] = [
+    const NAMES: [&str; 17] = [
         "settings",
         "save_rules",
         "set_work",
@@ -167,6 +170,7 @@ pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> 
         "move_project_up",
         "archive_project",
         "restore_project",
+        "delete_project",
     ];
     NAMES.contains(&name).then(|| run(core, name, args, now))
 }
@@ -191,7 +195,7 @@ fn run(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> Res<Val
         "set_work" | "set_urgent" => {
             let mut settings = core.settings().map_err(text)?;
             if name == "set_work" {
-                settings.work_min = hours_value(args)?;
+                settings.work_min = duration_value(args)?;
             } else {
                 settings.urgent_days = str_arg(args, "value")?
                     .trim()
@@ -208,7 +212,7 @@ fn run(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> Res<Val
             };
             let input = match str_arg(args, "value")? {
                 "" => None,
-                _ => Some(hours_value(args)?),
+                _ => Some(duration_value(args)?),
             };
             core.set_exceptions(from, to, day_type(str_arg(args, "type")?), input)
                 .map_err(text)?;
@@ -220,7 +224,7 @@ fn run(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> Res<Val
         }
         "set_exception_hours" => {
             let date = date_of(str_arg(args, "date")?)?;
-            let input = hours_value(args)?;
+            let input = duration_value(args)?;
             let minutes = if str_arg(args, "kind")? == "leave" {
                 core.settings().map_err(text)?.work_min - input
             } else {
@@ -243,7 +247,7 @@ fn run(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> Res<Val
                 name: "新しい定例".into(),
                 project_id: project.id,
                 minutes: 30,
-                cycle: Cycle::Weekly(1),
+                cycle: Cycle::weekly(&[1]),
             };
             core.save_recurrence(None, &input).map_err(text)?;
         }
@@ -264,20 +268,26 @@ fn run(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> Res<Val
             match str_arg(args, "field")? {
                 "name" => input.name = value.to_string(),
                 "projectId" => input.project_id = i64::from(number()?),
-                "minutes" => input.minutes = duration(args, "value", Unit::Minutes)?,
-                // 繰り返しを変えると、曜日・日は1になる
+                "minutes" => input.minutes = duration(args, "value")?,
+                // 繰り返しを変えると、曜日は月曜、日は1になる
                 "cycle" => {
                     input.cycle = match value {
                         "daily" => Cycle::Daily,
-                        "weekly" => Cycle::Weekly(1),
+                        "weekly" => Cycle::weekly(&[1]),
                         _ => Cycle::Monthly(1),
+                    }
+                }
+                // 押した曜日の指定を入れ替える
+                "weekday" => {
+                    let day = number()?;
+                    if let (Cycle::Weekly(mask), 1..=5) = (input.cycle, day) {
+                        input.cycle = Cycle::Weekly(mask ^ (1 << (day - 1)));
                     }
                 }
                 "arg" => {
                     input.cycle = match input.cycle {
-                        Cycle::Weekly(_) => Cycle::Weekly(number()?),
                         Cycle::Monthly(_) => Cycle::Monthly(number()?),
-                        Cycle::Daily => Cycle::Daily,
+                        other => other,
                     }
                 }
                 other => return Err(format!("不明な項目です: {other}")),
@@ -308,6 +318,7 @@ fn run(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> Res<Val
         "move_project_up" => core.move_project_up(id_arg(args, "id")?).map_err(text)?,
         "archive_project" => core.archive_project(id_arg(args, "id")?).map_err(text)?,
         "restore_project" => core.restore_project(id_arg(args, "id")?).map_err(text)?,
+        "delete_project" => core.delete_project(id_arg(args, "id")?).map_err(text)?,
         _ => return Err(format!("不明な操作です: {name}")),
     }
     Ok(Value::Null)
@@ -358,6 +369,10 @@ mod tests {
             (&json!("開発"), &json!("0h"))
         );
         run(&mut core, "restore_project", json!({"id": 2}));
+        run(&mut core, "add_project", json!({}));
+        run(&mut core, "delete_project", json!({"id": 3}));
+        let view = run(&mut core, "settings", json!({"from": null, "to": ""}));
+        assert_eq!(view["active"].as_array().map(Vec::len), Some(2));
         let empty = json!({"id": 2, "field": "name", "value": " "});
         assert!(handle(&mut core, "update_project", &empty, now()).is_err());
     }
@@ -373,6 +388,14 @@ mod tests {
                 json!({"id": 2, "field": field, "value": value}),
             );
         };
+        update(&mut core, "cycle", "weekly");
+        update(&mut core, "weekday", "3");
+        let view = run(&mut core, "settings", json!({"from": null, "to": ""}));
+        assert_eq!(view["recurrences"][1]["weekdays"], json!([1, 3]));
+        update(&mut core, "weekday", "1");
+        let last = json!({"id": 2, "field": "weekday", "value": "3"});
+        assert!(handle(&mut core, "update_recurrence", &last, now()).is_err());
+
         update(&mut core, "cycle", "monthly");
         update(&mut core, "arg", "26");
         update(&mut core, "minutes", "45");

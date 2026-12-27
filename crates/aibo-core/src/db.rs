@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, project_i
   due TEXT, start_date TEXT, start_type TEXT NOT NULL DEFAULT 'after',
   pinned INTEGER NOT NULL DEFAULT 0, done_date TEXT,
   held INTEGER NOT NULL DEFAULT 0, hold_reason TEXT NOT NULL DEFAULT '', resume_date TEXT,
-  memo TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '');
+  memo TEXT NOT NULL DEFAULT '', ticket TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL,
   project_id INTEGER NOT NULL REFERENCES projects, task_id INTEGER REFERENCES tasks, recur_id INTEGER,
   minutes INTEGER NOT NULL, start_time TEXT, end_time TEXT,
@@ -34,16 +34,23 @@ CREATE TABLE IF NOT EXISTS timer(id INTEGER PRIMARY KEY CHECK(id=1), project_id 
 CREATE TABLE IF NOT EXISTS draft(id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL);
 ";
 
-/// 以前の版にあった残り工数の列を消す（残りは予定と実績から計算する）
-fn drop_remain_column(conn: &Connection) -> Result<()> {
+/// 以前の版で作ったデータベースを今の形にする
+fn migrate(conn: &Connection) -> Result<()> {
     let tx = rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
-    let found: i64 = tx.query_row(
-        "SELECT COUNT(*) FROM pragma_table_info('tasks') WHERE name = 'remain_min'",
-        [],
-        |r| r.get(0),
-    )?;
-    if found > 0 {
+    let has = |column: &str| -> Result<bool> {
+        Ok(tx.query_row(
+            "SELECT COUNT(*) > 0 FROM pragma_table_info('tasks') WHERE name = ?1",
+            [column],
+            |r| r.get(0),
+        )?)
+    };
+    // 残り工数は予定と実績から計算する
+    if has("remain_min")? {
         tx.execute_batch("ALTER TABLE tasks DROP COLUMN remain_min")?;
+    }
+    // URL の欄はチケット番号に変えた。入っていた値は残す
+    if has("url")? {
+        tx.execute_batch("ALTER TABLE tasks RENAME COLUMN url TO ticket")?;
     }
     tx.commit()?;
     Ok(())
@@ -68,7 +75,7 @@ impl Core {
     fn init(conn: Connection) -> Result<Self> {
         conn.pragma_update(None, "foreign_keys", true)?;
         conn.execute_batch(SCHEMA)?;
-        drop_remain_column(&conn)?;
+        migrate(&conn)?;
         let rules = [
             ("pin", 1),
             ("urgent", 1),
@@ -84,11 +91,7 @@ impl Core {
                 params![key, position as i64, enabled],
             )?;
         }
-        for (key, value) in [
-            ("work_min", "450"),
-            ("urgent_days", "3"),
-            ("report_unit", "hm"),
-        ] {
+        for (key, value) in [("work_min", "450"), ("urgent_days", "3")] {
             conn.execute(
                 "INSERT OR IGNORE INTO settings(key, value) VALUES (?1, ?2)",
                 params![key, value],
@@ -142,5 +145,26 @@ impl Core {
                 Err(error)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn url_column_becomes_ticket_keeping_values() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE tasks(id INTEGER PRIMARY KEY, url TEXT NOT NULL DEFAULT '');
+             INSERT INTO tasks(id, url) VALUES (1, 'ABC-123');",
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+        migrate(&conn).unwrap();
+        let ticket: String = conn
+            .query_row("SELECT ticket FROM tasks WHERE id = 1", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(ticket, "ABC-123");
     }
 }

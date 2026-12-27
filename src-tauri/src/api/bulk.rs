@@ -3,7 +3,7 @@
 use super::{
     date_of, done_range, frame, id_arg, merge, project_options, show_estimate, str_arg, text, Res,
 };
-use aibo_core::format::{parse_duration, Unit, DURATION_ERROR};
+use aibo_core::format::{parse_duration, DURATION_ERROR};
 use aibo_core::{Core, DraftEdit, NewTask, StartType, Task};
 use chrono::{Duration, NaiveDate, NaiveDateTime};
 use serde_json::{json, Value};
@@ -210,7 +210,7 @@ fn edit_of(field: &str, value: &Value) -> Res<DraftEdit> {
     // 空欄は未入力（0）
     let minutes = || match string()?.trim() {
         "" => Ok(0),
-        s => parse_duration(s, Unit::Hours).ok_or_else(|| DURATION_ERROR.to_string()),
+        s => parse_duration(s).ok_or_else(|| DURATION_ERROR.to_string()),
     };
     Ok(match field {
         "title" => DraftEdit::Title(string()?.to_string()),
@@ -263,7 +263,7 @@ fn paste(core: &mut Core, args: &Value) -> Res<Value> {
             .find(|p| p.active && p.name == project)
             .map(|p| p.id);
         let due_date = NaiveDate::parse_from_str(&due.replace('/', "-"), "%Y-%m-%d").ok();
-        let minutes = parse_duration(est, Unit::Hours).filter(|&m| m > 0);
+        let minutes = parse_duration(est).filter(|&m| m > 0);
         let rank = importance_of(importance);
         let bad = (!project.is_empty() && project_id.is_none())
             || (!due.is_empty() && due_date.is_none())

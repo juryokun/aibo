@@ -33,7 +33,7 @@ pub struct Task {
     pub hold_reason: String,
     pub resume_date: Option<NaiveDate>,
     pub memo: String,
-    pub url: String,
+    pub ticket: String,
 }
 
 impl Task {
@@ -77,13 +77,13 @@ pub struct TaskPatch {
     pub hold_reason: Option<String>,
     pub resume_date: Option<Option<NaiveDate>>,
     pub memo: Option<String>,
-    pub url: Option<String>,
+    pub ticket: Option<String>,
 }
 
 const COLUMNS: &str =
     "id, project_id, title, est_min, \
      (SELECT COALESCE(SUM(minutes), 0) FROM entries WHERE task_id = tasks.id), importance, due, start_date, start_type, \
-                       pinned, done_date, held, hold_reason, resume_date, memo, url";
+                       pinned, done_date, held, hold_reason, resume_date, memo, ticket";
 
 fn from_row(r: &Row) -> rusqlite::Result<Task> {
     Ok(Task {
@@ -106,7 +106,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Task> {
         hold_reason: r.get(12)?,
         resume_date: r.get(13)?,
         memo: r.get(14)?,
-        url: r.get(15)?,
+        ticket: r.get(15)?,
     })
 }
 
@@ -176,12 +176,12 @@ impl Core {
         t.hold_reason = p.hold_reason.unwrap_or(t.hold_reason);
         t.resume_date = p.resume_date.unwrap_or(t.resume_date);
         t.memo = p.memo.unwrap_or(t.memo);
-        t.url = p.url.unwrap_or(t.url);
+        t.ticket = p.ticket.unwrap_or(t.ticket);
         self.atomic(|core| {
             core.conn.execute(
                 "UPDATE tasks SET project_id=?2, title=?3, est_min=?4, importance=?5, due=?6,
                  start_date=?7, start_type=?8, pinned=?9, done_date=?10, hold_reason=?11, resume_date=?12,
-                 memo=?13, url=?14 WHERE id=?1",
+                 memo=?13, ticket=?14 WHERE id=?1",
                 params![
                     id,
                     t.project_id,
@@ -196,7 +196,7 @@ impl Core {
                     t.hold_reason,
                     t.resume_date,
                     t.memo,
-                    t.url
+                    t.ticket
                 ],
             )?;
             if let Some(project) = moved {

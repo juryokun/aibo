@@ -8,10 +8,32 @@ use rusqlite::params;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cycle {
     Daily,
-    /// 1=月 .. 5=金
+    /// 曜日の組。下の桁から月〜金の5ビット（`Cycle::weekly` で作る）
     Weekly(u32),
     /// 毎月の日
     Monthly(u32),
+}
+
+/// 月〜金すべて
+const ALL_WEEKDAYS: u32 = 0b11111;
+
+impl Cycle {
+    /// 曜日（1=月 .. 5=金）を指定した毎週。範囲外の曜日は無視する
+    pub fn weekly(days: &[u32]) -> Self {
+        Self::Weekly(
+            days.iter()
+                .filter(|&&d| (1..=5).contains(&d))
+                .fold(0, |mask, &d| mask | 1 << (d - 1)),
+        )
+    }
+
+    /// 毎週の曜日（1=月 .. 5=金）。毎週でなければ空
+    pub fn weekdays(self) -> Vec<u32> {
+        match self {
+            Self::Weekly(mask) => (1..=5).filter(|d| mask & (1 << (d - 1)) != 0).collect(),
+            _ => Vec::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,7 +57,10 @@ impl Recurrence {
     fn occurs_on(&self, date: NaiveDate) -> bool {
         match self.cycle {
             Cycle::Daily => true,
-            Cycle::Weekly(n) => date.weekday().number_from_monday() == n,
+            Cycle::Weekly(_) => self
+                .cycle
+                .weekdays()
+                .contains(&date.weekday().number_from_monday()),
             Cycle::Monthly(n) => date.day() == n,
         }
     }
@@ -61,7 +86,9 @@ impl Core {
         let rows = stmt.query_map([], |r| {
             let arg: u32 = r.get(5)?;
             let cycle = match r.get::<_, String>(4)?.as_str() {
-                "weekly" => Cycle::Weekly(arg),
+                "weekdays" => Cycle::Weekly(arg),
+                // 以前の版は曜日ひとつを番号で持つ
+                "weekly" => Cycle::weekly(&[arg]),
                 "monthly" => Cycle::Monthly(arg),
                 _ => Cycle::Daily,
             };
@@ -103,7 +130,8 @@ impl Core {
         }
         let (cycle, arg) = match input.cycle {
             Cycle::Daily => ("daily", 1),
-            Cycle::Weekly(n) if (1..=5).contains(&n) => ("weekly", n),
+            Cycle::Weekly(mask) if (1..=ALL_WEEKDAYS).contains(&mask) => ("weekdays", mask),
+            Cycle::Weekly(0) => return invalid("曜日は1つ以上選んでください"),
             Cycle::Monthly(n) if (1..=31).contains(&n) => ("monthly", n),
             _ => return invalid("曜日・日の指定が範囲外です"),
         };

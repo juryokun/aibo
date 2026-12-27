@@ -1,6 +1,6 @@
 //! 画面から呼ぶ操作。入力の解釈と表示用の整形はここで行い、判断は aibo-core に任せる。
 
-use aibo_core::format::{format_duration, parse_duration, Unit, DURATION_ERROR};
+use aibo_core::format::{format_duration, parse_duration, DURATION_ERROR};
 use aibo_core::{
     Core, DayType, DueStatus, EntryPatch, Error, GroupKey, ManualEntry, NewTask, Project, Schedule,
     StartType, StartWarning, Summary, Task, TaskPatch, TimerTarget,
@@ -33,13 +33,13 @@ fn date_of(s: &str) -> Res<NaiveDate> {
     NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| "日付の指定が不正です".to_string())
 }
 
-fn duration(args: &Value, key: &str, unit: Unit) -> Res<i64> {
-    parse_duration(str_arg(args, key)?, unit).ok_or_else(|| DURATION_ERROR.to_string())
+fn duration(args: &Value, key: &str) -> Res<i64> {
+    parse_duration(str_arg(args, key)?).ok_or_else(|| DURATION_ERROR.to_string())
 }
 
-/// 数字だけなら時間とみなす工数の入力欄
-fn hours_value(args: &Value) -> Res<i64> {
-    duration(args, "value", Unit::Hours)
+/// `value` に入る工数の入力欄
+fn duration_value(args: &Value) -> Res<i64> {
+    duration(args, "value")
 }
 
 /// 予定工数。空欄は None
@@ -47,7 +47,7 @@ fn estimate(args: &Value, key: &str) -> Res<Option<i64>> {
     if str_arg(args, key)?.trim().is_empty() {
         return Ok(None);
     }
-    duration(args, key, Unit::Hours).map(Some)
+    duration(args, key).map(Some)
 }
 
 /// 予定工数の表示。未入力は空欄
@@ -209,10 +209,6 @@ fn signed(minutes: i64) -> Option<String> {
     })
 }
 
-fn is_web_url(url: &str) -> bool {
-    url.starts_with("http://") || url.starts_with("https://")
-}
-
 /// タスク詳細パネル。削除されていれば null。
 fn detail_view(core: &Core, id: i64, now: NaiveDateTime) -> Res<Value> {
     let today = now.date();
@@ -262,8 +258,7 @@ fn detail_view(core: &Core, id: i64, now: NaiveDateTime) -> Res<Value> {
         "holdReason": t.hold_reason,
         "resumeDate": date(t.resume_date),
         "memo": t.memo,
-        "url": t.url,
-        "webUrl": is_web_url(&t.url),
+        "ticket": t.ticket,
         "running": core.timer().map_err(text)?.is_some_and(|x| x.task_id == Some(id)),
         "est": show_estimate(t.est_min),
         "actual": format_duration(actual),
@@ -317,7 +312,7 @@ fn task_patch(field: &str, args: &Value) -> Res<TaskPatch> {
         "holdReason" => p.hold_reason = Some(string()?),
         "resumeDate" => p.resume_date = Some(optional_date()?),
         "memo" => p.memo = Some(string()?),
-        "url" => p.url = Some(string()?.trim().to_string()),
+        "ticket" => p.ticket = Some(string()?.trim().to_string()),
         _ => return Err(format!("不明な項目です: {field}")),
     }
     Ok(p)
@@ -514,15 +509,20 @@ fn tasks_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
     Ok(merge(merge(frame(core, &projects, now)?, extra), filters))
 }
 
-const PLAN_DAYS: usize = 35;
+const PLAN_WEEKS: u64 = 2;
+const PLAN_MAX_WEEKS: u64 = 4;
 
-/// 見込み画面。今日から35日分の割当。
-fn plan_view(core: &Core, now: NaiveDateTime) -> Res<Value> {
+/// 見込み画面。今日から `weeks` 週間分の割当（1〜4。指定がなければ2）。
+fn plan_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
+    let weeks = args["weeks"]
+        .as_u64()
+        .unwrap_or(PLAN_WEEKS)
+        .clamp(1, PLAN_MAX_WEEKS);
     let today = now.date();
     let projects = core.projects().map_err(text)?;
     let calendar = core.calendar().map_err(text)?;
     let schedule = core.schedule(today).map_err(text)?;
-    let dates: Vec<NaiveDate> = today.iter_days().take(PLAN_DAYS).collect();
+    let dates: Vec<NaiveDate> = today.iter_days().take(weeks as usize * 7).collect();
 
     let days: Vec<Value> = dates
         .iter()
@@ -580,33 +580,22 @@ fn plan_view(core: &Core, now: NaiveDateTime) -> Res<Value> {
         .collect();
 
     let work = core.settings().map_err(text)?.work_min;
-    let screen = json!({"days": days, "rows": rows, "work": format_duration(work)});
+    let screen = json!({"weeks": weeks, "days": days, "rows": rows, "work": format_duration(work)});
     Ok(merge(frame(core, &projects, now)?, screen))
 }
 
-/// 設定の表示単位（`hm` か `min`）に合わせた表示
-fn in_unit(minutes: i64, unit: &str) -> String {
-    if unit == "min" {
-        format!("{minutes}分")
-    } else {
-        format_duration(minutes)
-    }
-}
-
 /// 工数画面の、選んだ日・プロジェクトの内訳
-fn breakdown(
-    core: &Core,
-    projects: &[Project],
-    date: NaiveDate,
-    project_id: i64,
-    unit: &str,
-) -> Res<Value> {
+fn breakdown(core: &Core, projects: &[Project], date: NaiveDate, project_id: i64) -> Res<Value> {
     let all = core.day_summary(date).map_err(text)?;
     let groups: Vec<&Summary> = all.iter().filter(|g| g.project_id == project_id).collect();
     let rows = groups
         .iter()
         .map(|g| {
             let mut row = summary_json(core, projects, g)?;
+            row["ticket"] = json!(match g.key {
+                GroupKey::Task(id) => core.task(id).map_err(text)?.ticket,
+                _ => String::new(),
+            });
             row["count"] = json!(g.records.len());
             row["recorded"] = json!(format_duration(g.recorded));
             Ok(row)
@@ -639,7 +628,7 @@ fn breakdown(
         "project": project_json(projects, project_id),
         "projectId": project_id,
         "groups": rows,
-        "total": in_unit(groups.iter().map(|g| g.total()).sum(), unit),
+        "total": format_duration(groups.iter().map(|g| g.total()).sum()),
         "records": records,
     }))
 }
@@ -652,11 +641,9 @@ fn report_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
         _ => today.with_day(1).unwrap_or(today),
     };
     let projects = core.projects().map_err(text)?;
-    let unit = core.settings().map_err(text)?.report_unit;
     let report = core
         .month_report(first.year(), first.month(), today)
         .map_err(text)?;
-    let show = |m: i64| in_unit(m, &unit);
 
     let days: Vec<Value> = report
         .days
@@ -667,7 +654,7 @@ fn report_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                 "date": d.to_string(),
                 "day": d.day(),
                 "week": (["月", "火", "水", "木", "金", "土", "日"][d.weekday().num_days_from_monday() as usize]),
-                "total": (total != 0).then(|| show(total)),
+                "total": (total != 0).then(|| format_duration(total)),
                 "short": report.short_days.contains(d),
             })
         })
@@ -679,13 +666,18 @@ fn report_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
             let cells: Vec<Option<String>> = report
                 .days
                 .iter()
-                .map(|d| r.by_day.get(d).filter(|&&m| m != 0).map(|&m| show(m)))
+                .map(|d| {
+                    r.by_day
+                        .get(d)
+                        .filter(|&&m| m != 0)
+                        .map(|&m| format_duration(m))
+                })
                 .collect();
             json!({
                 "id": r.project.id,
                 "code": r.project.code,
                 "project": project_json(&projects, r.project.id),
-                "total": show(r.total),
+                "total": format_duration(r.total),
                 "cells": cells,
             })
         })
@@ -698,7 +690,7 @@ fn report_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                 .get("projectId")
                 .and_then(Value::as_i64)
                 .ok_or("引数がありません: projectId")?;
-            Some(breakdown(core, &projects, date, project_id, &unit)?)
+            Some(breakdown(core, &projects, date, project_id)?)
         }
         None => None,
     };
@@ -708,10 +700,9 @@ fn report_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
         "monthLabel": format!("{}年{}月", first.year(), first.month()),
         "prevMonth": month(first.checked_sub_months(Months::new(1))),
         "nextMonth": month(first.checked_add_months(Months::new(1))),
-        "unit": unit,
         "days": days,
         "rows": rows,
-        "total": show(report.total),
+        "total": format_duration(report.total),
         "selected": selected,
     });
     Ok(merge(frame(core, &projects, now)?, screen))
@@ -827,18 +818,8 @@ pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> 
             return today_view(core, day, now);
         }
         "tasks" => return tasks_view(core, args, now),
-        "plan" => return plan_view(core, now),
+        "plan" => return plan_view(core, args, now),
         "report" => return report_view(core, args, now),
-        "set_unit" => {
-            let mut settings = core.settings().map_err(text)?;
-            settings.report_unit = if str_arg(args, "value")? == "min" {
-                "min"
-            } else {
-                "hm"
-            }
-            .into();
-            core.save_settings(&settings).map_err(text)?;
-        }
         "add_task" => {
             let due = str_arg(args, "due")?;
             let new = NewTask {
@@ -891,7 +872,7 @@ pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> 
                 minutes: if str_arg(args, "value")?.is_empty() {
                     None
                 } else {
-                    Some(duration(args, "value", Unit::Minutes)?)
+                    Some(duration(args, "value")?)
                 },
                 memo: str_arg(args, "memo")?.to_string(),
             };
@@ -905,22 +886,11 @@ pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> 
         }
         "set_minutes" => {
             let patch = EntryPatch {
-                minutes: Some(duration(args, "value", Unit::Minutes)?),
+                minutes: Some(duration(args, "value")?),
                 ..Default::default()
             };
             core.update_entry(id_arg(args, "id")?, &patch)
                 .map_err(text)?;
-        }
-        // 開くのは、保存してある http(s) の URL だけ
-        "open_url" => {
-            let url = core.task(id_arg(args, "id")?).map_err(text)?.url;
-            if !is_web_url(&url) {
-                return Err("開けるのは http:// か https:// の URL だけです".into());
-            }
-            std::process::Command::new("/usr/bin/open")
-                .arg(&url)
-                .spawn()
-                .map_err(|e| format!("URL を開けません: {e}"))?;
         }
         "complete" => core.complete_task(id_arg(args, "id")?, now).map_err(text)?,
         "log_recurrence" => {
@@ -938,7 +908,7 @@ pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> 
         }
         "delete_entry" => core.delete_entry(id_arg(args, "id")?).map_err(text)?,
         "set_total" => {
-            let minutes = duration(args, "value", Unit::Minutes)?;
+            let minutes = duration(args, "value")?;
             core.set_day_total(date_of(str_arg(args, "day")?)?, &group_key(args)?, minutes)
                 .map_err(text)?;
         }
@@ -1089,16 +1059,13 @@ mod tests {
             );
         };
         edit(&mut core, "memo", json!("メモ"));
-        edit(&mut core, "url", json!(" https://example.com/1 "));
+        edit(&mut core, "ticket", json!(" ABC-123 "));
         edit(&mut core, "pinned", json!(true));
         edit(&mut core, "est", json!("3h"));
         let entry = json!({"id": 1, "date": "2026-12-22", "from": "10:00", "to": "", "value": "90", "memo": "下調べ"});
         run(&mut core, "add_entry", entry);
         let view = run(&mut core, "detail", json!({"id": 1}));
-        assert_eq!(
-            (&view["url"], &view["webUrl"]),
-            (&json!("https://example.com/1"), &json!(true))
-        );
+        assert_eq!(view["ticket"], "ABC-123");
         assert_eq!(
             (&view["est"], &view["actual"], &view["over"]),
             (&json!("3h"), &json!("1h30m"), &Value::Null)
@@ -1179,11 +1146,19 @@ mod tests {
     }
 
     #[test]
-    fn plan_has_35_days() {
+    fn plan_shows_selected_weeks() {
         let mut core = core();
         add(&mut core, "調査");
         let view = run(&mut core, "plan", json!({}));
-        assert_eq!(view["days"].as_array().map(Vec::len), Some(35));
+        assert_eq!(view["days"].as_array().map(Vec::len), Some(14));
+        for (weeks, days) in [(1, 7), (2, 14), (3, 21), (4, 28), (0, 7), (9, 28)] {
+            let view = run(&mut core, "plan", json!({"weeks": weeks}));
+            assert_eq!(view["days"].as_array().map(Vec::len), Some(days), "{weeks}");
+            assert_eq!(
+                view["rows"][0]["cells"].as_array().map(Vec::len),
+                Some(days)
+            );
+        }
         assert_eq!(
             (&view["days"][0]["month"], &view["days"][0]["week"]),
             (&json!(12), &json!("水"))
@@ -1231,28 +1206,10 @@ mod tests {
             (&json!(1), &json!("調査"))
         );
 
-        run(&mut core, "set_unit", json!({"value": "min"}));
-        let view = run(&mut core, "report", cell);
-        assert_eq!(
-            (&view["total"], &view["selected"]["total"]),
-            (&json!("90分"), &json!("90分"))
-        );
         assert_eq!(
             run(&mut core, "report", json!({"month": "2026-11"}))["total"],
-            "0分"
+            "0h"
         );
-    }
-
-    #[test]
-    fn open_url_rejects_other_schemes() {
-        let mut core = core();
-        add(&mut core, "調査");
-        run(
-            &mut core,
-            "update_task",
-            json!({"id": 1, "field": "url", "value": "file:///etc/hosts"}),
-        );
-        assert!(handle(&mut core, "open_url", &json!({"id": 1}), now()).is_err());
     }
 
     /// 画面確認用のデータを書き出す（AIBO_DUMP を指定したときだけ）
@@ -1276,7 +1233,7 @@ mod tests {
         run(
             &mut core,
             "update_task",
-            json!({"id": 1, "field": "url", "value": "https://example.com/1"}),
+            json!({"id": 1, "field": "ticket", "value": "ABC-123"}),
         );
         for title in ["<i>保留の件</i>", "完了した件"] {
             add(&mut core, title);

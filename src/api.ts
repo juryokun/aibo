@@ -22,9 +22,8 @@ interface Commands {
   version: [Record<string, never>, number];
   today: [{ day: string }, TodayView];
   tasks: [TaskFilter, TasksView];
-  plan: [Record<string, never>, PlanView];
+  plan: [{ weeks: number }, PlanView];
   report: [{ month: string; cell: Cell | null }, ReportView];
-  set_unit: [{ value: string }, null];
   bulk: [
     TaskFilter & { lateOnly: boolean; sort: string; keep: number[] | null },
     BulkView,
@@ -60,6 +59,7 @@ interface Commands {
   move_project_up: [Id, null];
   archive_project: [Id, null];
   restore_project: [Id, null];
+  delete_project: [Id, null];
   detail: [Id, Detail | null];
   add_task: [
     {
@@ -82,7 +82,6 @@ interface Commands {
   hold: [Id, null];
   release: [Id, null];
   delete_task: [Id, null];
-  open_url: [Id, null];
   log_recurrence: [Id & { day: string }, null];
   add_entry: [
     Id & {

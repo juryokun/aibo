@@ -148,6 +148,48 @@ impl Core {
         Ok(())
     }
 
+    /// どこからも使われていないプロジェクトを消す。使ったものはアーカイブする
+    pub fn delete_project(&mut self, id: i64) -> Result<()> {
+        let target = self.project(id)?;
+        let count =
+            |sql: &str| -> Result<i64> { Ok(self.conn.query_row(sql, [id], |r| r.get(0))?) };
+        // 保存済みのタスクと、一括編集の下書きで移してきたタスクの多いほう
+        let saved = count("SELECT COUNT(*) FROM tasks WHERE project_id=?1")?;
+        let drafted = self
+            .draft_tasks(chrono::NaiveDate::default())?
+            .iter()
+            .filter(|t| t.project_id == id)
+            .count() as i64;
+        let tasks = saved.max(drafted);
+        let entries = count("SELECT COUNT(*) FROM entries WHERE project_id=?1")?;
+        let recurrences = count("SELECT COUNT(*) FROM recurrences WHERE project_id=?1")?;
+        let timer = count("SELECT COUNT(*) FROM timer WHERE project_id=?1")?;
+        let reasons: Vec<String> = [
+            (tasks > 0).then(|| format!("タスク {tasks}件")),
+            (entries > 0).then(|| format!("実績 {entries}件")),
+            (recurrences > 0).then(|| format!("定例 {recurrences}件")),
+            (timer > 0).then(|| "計測中のタイマー".to_string()),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if !reasons.is_empty() {
+            return invalid(format!(
+                "削除できません：{}があります。残す場合はアーカイブしてください",
+                reasons.join("、")
+            ));
+        }
+        if target.active && self.projects()?.iter().filter(|p| p.active).count() < 2 {
+            return invalid("使用中のプロジェクトが1件は必要です");
+        }
+        if self.settings()?.buffer_project_id == Some(id) {
+            return invalid("バッファのプロジェクトは削除できません");
+        }
+        self.conn
+            .execute("DELETE FROM projects WHERE id=?1", [id])?;
+        Ok(())
+    }
+
     pub fn restore_project(&mut self, id: i64) -> Result<()> {
         self.conn
             .execute("UPDATE projects SET active=1 WHERE id=?1", [id])?;

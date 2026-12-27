@@ -1,6 +1,6 @@
 //! aibo コマンド（docs/features/09-cli.md）
 
-use aibo_core::format::{format_duration, parse_duration, Unit, DURATION_ERROR};
+use aibo_core::format::{format_duration, parse_duration, DURATION_ERROR};
 use aibo_core::{Core, Error, NewTask, Project, Timer};
 use chrono::{Datelike, NaiveDate, NaiveDateTime};
 use std::path::PathBuf;
@@ -173,7 +173,7 @@ fn add(core: &mut Core, add: &Add, now: NaiveDateTime) -> Result<Vec<String>, Fa
         }
     };
     let est_min = match &add.est {
-        Some(text) => match parse_duration(text, Unit::Hours) {
+        Some(text) => match parse_duration(text) {
             Some(minutes) => minutes,
             None => return usage(DURATION_ERROR),
         },

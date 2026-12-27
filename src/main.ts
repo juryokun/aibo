@@ -189,7 +189,7 @@ async function fetchScreen(tab: Tab): Promise<Screen> {
     case 'tasks':
       return { tab, view: await call('tasks', state.filter) };
     case 'plan':
-      return { tab, view: await call('plan', {}) };
+      return { tab, view: await call('plan', { weeks: state.planWeeks }) };
     case 'report':
       return {
         tab,
@@ -295,7 +295,6 @@ const ID_COMMANDS = [
   'hold',
   'release',
   'delete_task',
-  'open_url',
   'delete_entry',
   'delete_recurrence',
   'move_project_up',
@@ -383,11 +382,15 @@ async function onButton(source: HTMLElement) {
       state.recordsOpen = false;
       return load();
     }
+    case 'weeks':
+      state.planWeeks = Number(source.dataset.value);
+      return load();
     case 'ex_range':
       state.exFrom = source.dataset.value === 'all' ? '' : null;
       state.exTo = '';
       return load();
     case 'tab':
+      state.confirmProject = null;
       state.tab = source.dataset.value as Tab;
       reorder();
       if (state.tab === 'bulk') {
@@ -410,6 +413,20 @@ async function onButton(source: HTMLElement) {
     return render();
   }
   state.confirmDelete = false;
+  if (name === 'delete_project') {
+    if (state.confirmProject !== id) {
+      state.confirmProject = id;
+      return render();
+    }
+    state.confirmProject = null;
+    return act(async () => {
+      await call(name, { id });
+      // 消したプロジェクトでの絞り込みは解く
+      if (state.filter.projectId === id) state.filter.projectId = null;
+      if (state.cell?.projectId === id) state.cell = null;
+    });
+  }
+  state.confirmProject = null;
   if (
     name === 'stop' ||
     name === 'discard' ||
@@ -500,8 +517,6 @@ function save(field: Field) {
       reorder();
       state.filter[field.dataset.field === 'to' ? 'to' : 'from'] = value;
       return load();
-    case 'unit':
-      return act(() => call('set_unit', { value }));
     case 'work':
       return act(() => call('set_work', { value }));
     case 'urgent':

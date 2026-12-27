@@ -5,7 +5,6 @@ use rusqlite::{params, OptionalExtension};
 pub struct Settings {
     pub work_min: i64,
     pub urgent_days: i64,
-    pub report_unit: String,
     pub buffer_project_id: Option<i64>,
 }
 
@@ -32,7 +31,6 @@ impl Core {
         Ok(Settings {
             work_min: number("work_min")?.unwrap_or(450),
             urgent_days: number("urgent_days")?.unwrap_or(3),
-            report_unit: self.setting("report_unit")?.unwrap_or_else(|| "hm".into()),
             buffer_project_id: number("buffer_project_id")?,
         })
     }
@@ -48,7 +46,6 @@ impl Core {
             let mut values = vec![
                 ("work_min", s.work_min.to_string()),
                 ("urgent_days", s.urgent_days.to_string()),
-                ("report_unit", s.report_unit.clone()),
             ];
             if let Some(id) = s.buffer_project_id {
                 values.push(("buffer_project_id", id.to_string()));

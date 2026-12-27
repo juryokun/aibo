@@ -1,6 +1,6 @@
 //! docs/features/ の受け入れテスト。関数名の先頭がテストID。
 
-use aibo_core::format::{format_duration, parse_duration, Unit};
+use aibo_core::format::{format_duration, parse_duration};
 use aibo_core::*;
 use chrono::{Duration, NaiveDate, NaiveDateTime};
 
@@ -131,13 +131,15 @@ fn start(date: NaiveDate, start_type: StartType) -> TaskPatch {
 #[test]
 fn fmt_01_to_05_parse() {
     for s in ["1h30m", "1h30", "1.5h", "1:30", "１時間30分"] {
-        assert_eq!(parse_duration(s, Unit::Hours), Some(90), "{s}");
+        assert_eq!(parse_duration(s), Some(90), "{s}");
     }
-    assert_eq!(parse_duration("45m", Unit::Hours), Some(45));
-    assert_eq!(parse_duration("2", Unit::Hours), Some(120));
-    assert_eq!(parse_duration("90", Unit::Minutes), Some(90));
+    assert_eq!(parse_duration("45m"), Some(45));
+    assert_eq!(parse_duration("2"), Some(120));
+    assert_eq!(parse_duration("9"), Some(540));
+    assert_eq!(parse_duration("10"), Some(10));
+    assert_eq!(parse_duration("90"), Some(90));
     for s in ["abc", "1:75", "", "h", "1h2h", "-1"] {
-        assert_eq!(parse_duration(s, Unit::Hours), None, "{s}");
+        assert_eq!(parse_duration(s), None, "{s}");
     }
 }
 
@@ -484,7 +486,7 @@ fn rec_01_to_03_occurrence() {
         name: "w".into(),
         project_id: f.a,
         minutes: 30,
-        cycle: Cycle::Weekly(3),
+        cycle: Cycle::weekly(&[3]),
     };
     let id = f.core.save_recurrence(None, &weekly).unwrap();
     let count = |f: &F0, date| f.core.recurrences_on(date).unwrap().len();
@@ -503,6 +505,30 @@ fn rec_01_to_03_occurrence() {
         .set_exceptions(d(12, 24), d(12, 24), DayType::Work, None)
         .unwrap();
     assert_eq!(f.core.recurrences_on(d(12, 24)).unwrap().len(), 0);
+}
+
+#[test]
+fn rec_08_several_weekdays() {
+    let mut f = f0();
+    let input = RecurrenceInput {
+        name: "w".into(),
+        project_id: f.a,
+        minutes: 30,
+        cycle: Cycle::weekly(&[1, 3]),
+    };
+    f.core.save_recurrence(None, &input).unwrap();
+    let count = |date| f.core.recurrences_on(date).unwrap().len();
+    assert_eq!(
+        (count(d(12, 23)), count(d(12, 24)), count(d(12, 28))),
+        (1, 0, 1)
+    );
+    assert_eq!(f.core.recurrences().unwrap()[0].cycle.weekdays(), [1, 3]);
+
+    let none = RecurrenceInput {
+        cycle: Cycle::weekly(&[]),
+        ..input
+    };
+    assert!(f.core.save_recurrence(None, &none).is_err());
 }
 
 #[test]
@@ -698,4 +724,18 @@ fn tim_15_logged_today_stays_at_bottom() {
         .map(|t| t.id)
         .collect();
     assert_eq!(ids, [open, finished, held, done]);
+}
+
+#[test]
+fn prj_05_delete_only_unused_project() {
+    let mut f = f0();
+    let done = f.task_in(f.b, "T", 60);
+    f.core.complete_task(done, now()).unwrap();
+    let message = f.core.delete_project(f.b).unwrap_err().to_string();
+    assert!(message.contains("タスク 1件"), "{message}");
+
+    f.core.delete_task(done, now()).unwrap();
+    f.core.delete_project(f.b).unwrap();
+    assert!(f.core.project(f.b).is_err());
+    assert!(f.core.delete_project(f.a).is_err());
 }

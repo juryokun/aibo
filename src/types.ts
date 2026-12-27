@@ -172,12 +172,14 @@ export interface PlanRow {
 }
 
 export interface PlanView extends Frame {
+  weeks: number;
   days: PlanDay[];
   rows: PlanRow[];
   work: string;
 }
 
 export interface BreakdownGroup extends Summary {
+  ticket: string;
   count: number;
   recorded: string;
 }
@@ -197,7 +199,6 @@ export interface ReportView extends Frame {
   monthLabel: string;
   prevMonth: string;
   nextMonth: string;
-  unit: 'hm' | 'min';
   days: {
     date: string;
     day: number;
@@ -238,7 +239,10 @@ export interface Recurring {
   projectId: number;
   minutes: string;
   cycle: 'daily' | 'weekly' | 'monthly';
+  /** 毎月の日 */
   arg: number;
+  /** 毎週の曜日（1=月 .. 5=金） */
+  weekdays: number[];
 }
 
 export interface ProjectRow extends Project {
@@ -327,8 +331,7 @@ export interface Detail {
   holdReason: string;
   resumeDate: string;
   memo: string;
-  url: string;
-  webUrl: boolean;
+  ticket: string;
   running: boolean;
   est: string;
   actual: string;
