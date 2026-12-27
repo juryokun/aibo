@@ -655,6 +655,11 @@ function updateBulk(){
     <span style="margin-left:auto"></span><button class="btn" data-act="bDiscard" ${n?'':'disabled'}>すべて取り消す</button><button class="btn primary" data-act="bApply" ${n?'':'disabled'}>適用</button></div>`;
   const tab=document.querySelector('[data-view=bulk]'); if(tab)tab.textContent=n?'一括編集 ●':'一括編集';
 }
+/* プロジェクトを付け替えたら、記録済みの工数と計測中のタイマーも移す */
+function moveProject(id,p){
+  S.entries.forEach(e=>{if(e.task===id)e.p=p});
+  if(S.running&&S.running.task===id)S.running.p=p;
+}
 function removeTask(id){
   if(S.running&&S.running.task===id)stopTimer();
   const t=task(id);S.entries.forEach(e=>{if(e.task===id){e.task=null;e.memo=e.memo?`${t.title}：${e.memo}`:t.title}});
@@ -667,6 +672,7 @@ function applyDraft(){
     if((c.done||c.hold)&&S.running&&S.running.task===+id)stopTimer();
     if('hold' in c)Object.assign(t,{resume:'',holdReason:''});
     Object.assign(t,c);
+    if('p' in c)moveProject(t.id,c.p);
     if('done' in c)t.doneDate=c.done?(c.doneDate||TODAY):'';
   }
   d.del.forEach(id=>task(id)&&removeTask(id));
@@ -851,7 +857,7 @@ document.addEventListener('change',ev=>{
     if(!val||d>Date.now())msg='開始時刻は現在より前にしてください';else S.running.at=+d;
   }
   else if(d.t&&(d.f==='est'||d.f==='remain')){const h=parseDur(val,'h');if(h>=0)task(+d.t)[d.f]=h;else msg=DUR_ERR}
-  else if(d.t&&!(d.f==='title'&&!val.trim())){task(+d.t)[d.f]=d.f==='imp'?+val:val}
+  else if(d.t&&!(d.f==='title'&&!val.trim())){task(+d.t)[d.f]=d.f==='imp'?+val:val;if(d.f==='p')moveProject(+d.t,val)}
   else if(d.sd){
     const x=dayGroups(d.sd).find(g=>g.k===d.sk), h=parseDur(val,'m');
     if(!(h>=0))msg=DUR_ERR;else if(x)setAdj(d.sd,x.e,h-x.rec);
