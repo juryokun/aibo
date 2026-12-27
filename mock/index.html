@@ -15,11 +15,37 @@ nav button{border:0;background:none;padding:6px 12px;border-radius:6px;color:var
 nav button.on{background:var(--accent);color:#fff}
 .right{margin-left:auto;color:var(--sub);font-size:12px;display:flex;gap:10px;align-items:center}
 #layout{display:flex;align-items:flex-start}
-main{flex:1;min-width:0;padding:20px;max-width:1200px;margin:auto}
+main{flex:1;min-width:0;padding:20px;max-width:1200px;margin:0 auto}
 aside{width:clamp(360px,44%,520px);flex:none;position:sticky;top:0;height:100vh;overflow-y:auto;padding:14px;border-left:1px solid var(--line);background:var(--bg)}
 aside[hidden]{display:none}
 @media(max-width:700px){aside{position:fixed;right:0;bottom:0;width:58%;min-width:270px;z-index:6;box-shadow:-8px 0 24px rgba(0,0,0,.25)}}
 tr[data-row]{cursor:pointer}
+.filters{margin-bottom:8px}
+.seg{display:flex}
+.seg .btn{border-radius:0}
+.seg .btn:first-child{border-radius:6px 0 0 6px}
+.seg .btn:last-child{border-radius:0 6px 6px 0}
+.sheet td{vertical-align:middle}
+.sheet input,.sheet select{font-size:13px;padding:2px 4px}
+.sheet .btitle{width:100%;min-width:15em}
+.sheet input[type=number]{width:62px}
+.sheet .stick{position:sticky;left:0;background:var(--card);z-index:1}
+.sheet td.changed{background:color-mix(in srgb,var(--warn) 28%,var(--card))}
+.sheet tr.isnew td{background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.sheet tr.gone input.btitle{text-decoration:line-through;color:var(--sub)}
+.bulkbar{padding:8px;margin-bottom:8px;border:1px solid var(--accent);border-radius:8px}
+.bulkbar[hidden]{display:none}
+.sheet .pair{display:flex;gap:4px}
+.bulkbar>b{margin-right:8px}
+.bulkbar .others{margin-left:auto;display:flex;gap:16px}
+.link.bad{color:var(--bad)}
+.bulkbar .group{display:flex;gap:8px;align-items:center}
+.bulkbar .sep{align-self:stretch;border-left:1px solid var(--line);margin:0 8px}
+.foot{position:sticky;bottom:0;border-color:var(--accent)}
+button.btn:disabled{opacity:.4;cursor:default}
+.compact th,.compact td{padding:4px 6px;font-size:13px;line-height:1.35;vertical-align:top}
+.compact .sub{font-size:11px}
+.compact .name{white-space:normal;width:100%;min-width:12em}
 tr.picked{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px;overflow-x:auto}
 h2{font-size:15px;margin:0 0 10px}
@@ -43,6 +69,7 @@ td.cell:hover,td.cell.sel{outline:2px solid var(--accent);outline-offset:-2px}
 .gantt td.name,.gantt th.name{text-align:left;min-width:220px;font-size:13px;padding-right:10px}
 .bar{height:18px;border-radius:4px;color:#fff;font-size:10px;line-height:18px}
 .dl{box-shadow:inset -3px 0 0 var(--bad)}
+.st{box-shadow:inset 3px 0 0 var(--warn)}
 .rank{display:inline-block;min-width:22px;text-align:center;background:var(--line);border-radius:4px;font-size:12px}
 .link{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-align:left;white-space:normal}
 td>.link{min-width:11em}
@@ -90,12 +117,16 @@ function sample(){
       t(1,'a','API設計書のレビュー指摘対応',6,4,3,'2026-12-24'),
       t(2,'a','認証まわりの実装',20,17,3,'2027-01-08',{memo:'トークン更新の仕様は設計書の3章',url:'https://example.com/tickets/123'}),
       t(3,'b','勤怠CSV変換スクリプト修正',4,4,2,'2026-12-28'),
-      t(4,'a','結合テスト項目書の作成',12,12,2,'2027-01-15'),
+      t(4,'a','結合テスト項目書の作成',12,12,2,'2027-01-15',{start:'2026-12-24',startType:'on'}),
       t(5,'b','ダッシュボードの表示速度調査',8,8,1,'',{hold:true,holdReason:'インフラ担当のログ提供待ち',resume:'2027-01-12',memo:'ログをもらったら遅いクエリから確認'}),
       t(6,'c','年末の棚卸し・資料整理',3,3,1,'2026-12-28'),
-      t(7,'a','移行手順書の下書き',10,10,2,'2027-01-20',{start:'2027-01-05'})
+      t(7,'a','移行手順書の下書き',10,10,2,'2027-01-20',{start:'2027-01-05'}),
+      t(8,'b','経費精算ツールの不具合修正',3,0,2,'2026-12-18',{done:true,doneDate:'2026-12-18'}),
+      t(9,'a','画面設計レビュー',4,0,3,'2026-12-18',{done:true,doneDate:'2026-12-18'}),
+      t(10,'c','情報セキュリティ研修',2,0,1,'2026-11-30',{done:true,doneDate:'2026-11-27'})
     ],
     entries:[
+      e('2026-11-27','c',10,'13:00','15:00'),e('2026-12-18','b',8,'10:00','13:30'),e('2026-12-18','a',9,'14:00','17:30'),
       e('2026-12-21','a',1,'09:30','11:30'),e('2026-12-21','a',2,'13:00','16:00'),e('2026-12-21','c',null,'16:00','17:30','定例MTG'),
       e('2026-12-22','c',null,'09:00','10:00','朝会・1on1'),e('2026-12-22','a',2,'10:00','15:00'),e('2026-12-22','b',null,'15:00','16:00','問い合わせ対応'),
       {...e('2026-12-23','c',null,'09:00','09:30','朝会'),rid:'r1'}
@@ -107,12 +138,12 @@ function sample(){
     ],
     rules:[{k:'pin',on:true},{k:'urgent',on:true},{k:'imp',on:true},{k:'due',on:true},{k:'proj',on:true},{k:'wip',on:false},{k:'small',on:false}],
     cfg:{work:7.5,buffer:0.5,urgentDays:3,holidays:'2026-12-29,2026-12-30,2026-12-31,2027-01-01,2027-01-11'},
-    nextId:8,running:null
+    nextId:11,running:null
   };
 }
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(_){}
 S=S||sample();
-let view='today',sel=null,month=TODAY.slice(0,7),day=TODAY,msg='',detailId=null,confirmDel=false,pointer=false,pending=false;
+let view='today',sel=null,month=TODAY.slice(0,7),day=TODAY,msg='',detailId=null,confirmDel=false,tproj='',tstate='open',dfrom=TODAY.slice(0,8)+'01',dto=TODAY,pointer=false,pending=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -137,6 +168,10 @@ function isUrgent(t){return t.due&&workdaysUntil(t.due)<=S.cfg.urgentDays?1:0}
 const isHeld=t=>!!t.hold&&!(t.resume&&t.resume<=TODAY);
 const recurOn=d=>isOff(d)?[]:S.recur.filter(r=>r.cycle==='daily'||(r.cycle==='weekly'?date(d).getDay()==r.arg:date(d).getDate()==r.arg));
 const capOn=d=>Math.max(0,S.cfg.work-S.cfg.buffer-recurOn(d).reduce((s,r)=>s+r.min/60,0));
+/* 日付の種類: after=着手可能日 / on=実施日（未指定は after） */
+const mustStart=t=>t.startType==='on'&&!!t.start&&(t.start>=TODAY||spent(t)===0);
+const startText=t=>!t.start?'':t.startType==='on'?`${md(t.start)}実施`:t.start>TODAY?`${md(t.start)}から着手可`:'';
+const startSel=(v,attr)=>`<select ${attr}>${[['after','着手可能日'],['on','実施日']].map(([k,l])=>`<option value="${k}" ${(v||'after')===k?'selected':''}>${l}</option>`).join('')}</select>`;
 function ordered(){
   const on=S.rules.filter(r=>r.on);
   return S.tasks.filter(t=>!t.done&&!(isHeld(t)&&!t.resume)).sort((a,b)=>{for(const r of on){const c=RULES[r.k][1](a,b);if(c)return c}return a.id-b.id});
@@ -146,9 +181,16 @@ function schedule(){
   const used={}, res=new Map();
   const loggedToday=S.entries.filter(e=>e.date===TODAY&&e.task).reduce((s,e)=>s+e.h,0);
   used[TODAY]=loggedToday;
-  for(const t of ordered()){
-    const from=[TODAY,t.start,isHeld(t)?t.resume:''].sort().pop();
-    let rest=t.remain, d=from, first=null, last=null, alloc={};
+  const order=ordered(), pre=new Map();
+  for(const t of order){
+    if(!mustStart(t)||t.remain<=0)continue;
+    const d=t.start>TODAY?t.start:TODAY; if(isOff(d)||(isHeld(t)&&t.resume>d))continue;
+    const h=Math.min(capOn(d)-(used[d]||0),t.remain);
+    if(h>0.001){used[d]=(used[d]||0)+h;pre.set(t.id,{d,h})}
+  }
+  for(const t of order){
+    const fixed=pre.get(t.id), from=[TODAY,t.start,isHeld(t)?t.resume:''].sort().pop();
+    let rest=t.remain-(fixed?fixed.h:0), d=fixed?addDays(fixed.d,1):from, first=fixed?fixed.d:null, last=first, alloc=fixed?{[fixed.d]:fixed.h}:{};
     for(let i=0;i<730&&rest>0.001;i++,d=addDays(d,1)){
       if(isOff(d))continue;
       const free=capOn(d)-(used[d]||0); if(free<=0.001)continue;
@@ -158,7 +200,13 @@ function schedule(){
   }
   return res;
 }
-function status(t,r){
+function startWarn(t,r){
+  if(!mustStart(t)||t.remain<=0)return '';
+  if(t.start<TODAY)return ' <span class="bad">実施日超過</span>';
+  return r.alloc[t.start]?'':' <span class="bad">実施日に入りきらない</span>';
+}
+function status(t,r){ return dueStatus(t,r)+startWarn(t,r) }
+function dueStatus(t,r){
   if(t.remain<=0)return '<span class="ok">残0h・完了待ち</span>';
   if(!r.end)return '<span class="bad">算出不可</span>';
   if(!t.due)return '<span class="sub">期限なし</span>';
@@ -215,22 +263,30 @@ function recurCard(){
     return `<tr ${run?'class="running"':''}><td>${esc(r.at||'時刻なし')}</td><td>${esc(r.name)}</td><td>${pname(proj(r.p))}</td><td class="num">${r.min}分</td>
     <td>${done?`<span class="ok">✓ 記録済み ${fmt(done)}</span>`:`${day===TODAY?`<button class="btn" data-act="rStart" data-id="${r.id}">${run?'■ 停止':'▶ 開始'}</button> `:''}<button class="btn" data-act="rLog" data-id="${r.id}">${r.min}分で記録</button>`}</td></tr>`}).join('')}</table></div>`;
 }
-function holdCard(sch){
-  const held=S.tasks.filter(t=>!t.done&&isHeld(t)); if(!held.length)return '';
-  return `<div class="card"><h2>保留中 ${held.length}件</h2><table><tr><th>タスク</th><th>理由・待ち相手</th><th>再開予定日</th><th>期限</th><th>終了見込み</th><th></th></tr>
-  ${held.map(t=>{const r=sch.get(t.id);return `<tr data-row="${t.id}" class="${detailId===t.id?'picked':''}"><td>${titleLink(t)}</td><td><input size="28" value="${esc(t.holdReason)}" data-t="${t.id}" data-f="holdReason"></td>
-  <td><input type="date" value="${esc(t.resume)}" data-t="${t.id}" data-f="resume"></td><td>${md(t.due)}</td>
-  <td>${r?`${md(r.end)} ${status(t,r)}`:'<span class="warn">再開日未定のため計算対象外</span>'}</td>
-  <td><button class="btn" data-act="resume" data-id="${t.id}">再開</button></td></tr>`}).join('')}</table></div>`;
-}
+function holdCard(sch,match){
+  const held=S.tasks.filter(t=>!t.done&&isHeld(t)&&match(t)); if(!held.length)return '';
+  return `<div class="card"><h2>保留中 ${held.length}件</h2><table class="compact"><tr><th>タスク</th><th>再開予定日</th><th>期限</th><th>終了見込み</th></tr>
+  ${held.map(t=>{const r=sch.get(t.id);return `<tr data-row="${t.id}" class="${detailId===t.id?'picked':''}">
+  <td class="name">${titleLink(t)}<div class="sub">${esc(t.holdReason||'理由未入力')}</div></td><td>${t.resume?md(t.resume):'未定'}</td><td>${md(t.due)}</td>
+  <td>${r?`${md(r.end)}<div>${status(t,r)}</div>`:'<span class="warn">計算対象外</span>'}</td></tr>`}).join('')}</table></div>`;}
 const titleLink=t=>`<button class="link" data-act="open" data-id="${t.id}">${esc(t.title)}</button>`;
+function filterBar(extra=''){
+  const opts=S.projects.filter(p=>p.active||S.tasks.some(t=>t.p===p.id));
+  return `<div class="row filters">
+    <span class="seg">${[['open','未完了'],['done','完了']].map(([k,l])=>`<button class="btn ${tstate===k?'primary':''}" data-act="tState" data-id="${k}">${l}</button>`).join('')}</span>
+    <select id="tproj" aria-label="プロジェクトで絞り込み"><option value="">全プロジェクト</option>${opts.map(p=>`<option value="${p.id}" ${p.id===tproj?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+    ${tstate==='done'?`<span class="sub">完了日</span><input type="date" id="dfrom" value="${dfrom}" aria-label="完了日の開始"> 〜 <input type="date" id="dto" value="${dto}" aria-label="完了日の終了">
+    ${[['this','今月'],['last','先月'],['all','全期間']].map(([k,l])=>`<button class="link" data-act="tRange" data-id="${k}">${l}</button>`).join('')}`:''}${extra}</div>`;
+}
+const inDonePeriod=t=>(!dfrom||(t.doneDate||'')>=dfrom)&&(!dto||(t.doneDate||'')<=dto);
 const VIEWS={
+bulk(){return bulkView()},
 detail(){
   const t=task(detailId), r=schedule().get(t.id), used=spent(t), gap=used+t.remain-t.est, run=S.running&&S.running.task===t.id;
   const f=(k,label,type,extra='')=>`<label>${label}<input type="${type}" ${extra} value="${esc(k==='remain'?hrs(t[k]):t[k])}" data-t="${t.id}" data-f="${k}"></label>`;
   const rows=S.entries.filter(e=>e.task===t.id);
   return `<div class="row" style="margin-bottom:10px"><button class="btn" data-act="close" title="Escでも閉じます">✕ 閉じる</button>
-   ${t.done?`<span class="ok">✓ 完了済み</span><button class="btn" data-act="undone" data-id="${t.id}">未完了に戻す</button>`:`
+   ${t.done?`<span class="ok">✓ 完了済み ${md(t.doneDate)}</span><button class="btn" data-act="undone" data-id="${t.id}">未完了に戻す</button>`:`
    <button class="btn primary" data-act="timer" data-id="${t.id}">${run?'■ 停止':'▶ タイマー開始'}</button>
    <button class="btn" data-act="done" data-id="${t.id}">✓ 完了</button>
    <button class="btn" data-act="${t.hold?'resume':'hold'}" data-id="${t.id}">${t.hold?'保留を解除':'保留にする'}</button>`}</div>
@@ -238,8 +294,9 @@ detail(){
    <label style="grid-column:1/-1">タスク名<input value="${esc(t.title)}" data-t="${t.id}" data-f="title"></label>
    <label>プロジェクト<select data-t="${t.id}" data-f="p">${popts(t.p)}</select></label>
    <label>重要度${impSel(t.imp,`data-t="${t.id}" data-f="imp"`)}</label>
-   ${f('due','期限','date')}${f('start','着手可能日','date')}
+   ${f('due','期限','date')}${f('start','日付','date')}<label>日付の種類${startSel(t.startType,`data-t="${t.id}" data-f="startType"`)}</label>
    <label>ピン留め（最優先）<span><input type="checkbox" style="width:auto" data-t="${t.id}" data-f="pin" ${t.pin?'checked':''}></span></label>
+   ${t.done?f('doneDate','完了日','date'):''}
    ${t.hold?f('holdReason','保留の理由・待ち相手','text')+f('resume','再開予定日','date'):''}
   </div></div>
   <div class="card"><h2>工数と見込み</h2><div class="grid stat">
@@ -260,15 +317,18 @@ detail(){
 },
 today(){
   const sch=schedule(), list=ordered();
-  const mine=list.filter(t=>(!isHeld(t)&&sch.get(t.id).alloc[TODAY])||(S.running&&S.running.task===t.id));
+  const starts=t=>mustStart(t)&&t.start<=TODAY;
+  const mine=list.filter(t=>(!isHeld(t)&&(sch.get(t.id).alloc[TODAY]||starts(t)))||(S.running&&S.running.task===t.id)).sort((a,b)=>starts(b)-starts(a));
+  const noStart=list.filter(t=>startWarn(t,sch.get(t.id)));
   const todays=S.entries.filter(e=>e.date===day), total=todays.reduce((s,e)=>s+e.h,0);
-  const risk=list.filter(t=>t.due&&(!sch.get(t.id).end||sch.get(t.id).end>t.due));
+  const risk=list.filter(t=>t.due&&t.remain>0&&(!sch.get(t.id).end||sch.get(t.id).end>t.due));
   return quick()+`
+  ${noStart.length?`<div class="card"><span class="bad">⚠ 実施日の確認が必要 ${noStart.length}件：</span>${noStart.map(t=>esc(t.title)).join('、')}</div>`:''}
   ${risk.length?`<div class="card"><span class="bad">⚠ 期限に間に合わない見込み ${risk.length}件：</span>${risk.map(t=>esc(t.title)).join('、')}</div>`:''}
   <div class="card"><h2>今日やること ${md(TODAY)}</h2><table>
   <tr><th>順</th><th>タスク</th><th>プロジェクト</th><th class="num">今日の予定</th><th class="num">残り(h)</th><th>記録</th><th></th></tr>
   ${mine.map(t=>{const run=S.running&&S.running.task===t.id;return `<tr data-row="${t.id}" class="${run?'running':''} ${detailId===t.id?'picked':''}">
-   <td><span class="rank">${list.indexOf(t)+1}</span></td><td>${titleLink(t)}<div class="sub">期限 ${md(t.due)}</div></td><td>${pname(proj(t.p))}</td>
+   <td><span class="rank">${list.indexOf(t)+1}</span></td><td>${titleLink(t)}<div class="sub">期限 ${md(t.due)}${starts(t)?` <span class="warn">${t.start===TODAY?'本日実施':'実施日超過'}</span>`:''}</div></td><td>${pname(proj(t.p))}</td>
    <td class="num">${hrs(sch.get(t.id).alloc[TODAY]||0)}h</td>
    <td class="num"><input type="number" step="0.25" min="0" value="${hrs(t.remain)}" data-t="${t.id}" data-f="remain"></td>
    <td><button class="btn ${run?'primary':''}" data-act="timer" data-id="${t.id}">${run?'■ 停止':'▶ 開始'}</button>
@@ -282,27 +342,37 @@ today(){
   ${entryTable(todays)}${entryForm('manual')}</div>`;
 },
 tasks(){
-  const sch=schedule(), list=ordered().filter(t=>!isHeld(t)), done=S.tasks.filter(t=>t.done);
-  return quick()+`<div class="card"><h2>タスク一覧（ルール順）</h2><table>
-  <tr><th>順</th><th>📌</th><th>タスク</th><th>期限</th><th>残りh</th><th>終了見込み</th><th>状態</th><th></th><th>プロジェクト</th><th>重要度</th><th>着手可能日</th><th>予定h</th><th class="num">実績h</th></tr>
-  ${list.map((t,i)=>{const r=sch.get(t.id),f=(k,type,extra='')=>`<input type="${type}" ${extra} value="${esc(k==='remain'?hrs(t[k]):t[k])}" data-t="${t.id}" data-f="${k}">`;return `<tr data-row="${t.id}" class="${detailId===t.id?'picked':''}">
-   <td><span class="rank">${i+1}</span></td><td><input type="checkbox" data-t="${t.id}" data-f="pin" ${t.pin?'checked':''}></td>
-   <td>${titleLink(t)}</td><td>${f('due','date')}</td><td>${f('remain','number','step="0.25" min="0"')}</td>
-   <td>${md(r.end)}</td><td>${status(t,r)}</td>
-   <td><button class="btn" data-act="done" data-id="${t.id}">✓</button> <button class="btn" data-act="hold" data-id="${t.id}">保留</button></td>
-   <td><select data-t="${t.id}" data-f="p">${popts(t.p)}</select></td><td>${impSel(t.imp,`data-t="${t.id}" data-f="imp"`)}</td><td>${f('start','date')}</td>
-   <td>${f('est','number','step="0.25" min="0"')}</td><td class="num">${fmt(spent(t))}</td></tr>`}).join('')}
-  </table></div>${holdCard(sch)}
-  ${done.length?`<div class="card"><h2>完了済み</h2><table>${done.map(t=>`<tr data-row="${t.id}" class="${detailId===t.id?'picked':''}"><td>${titleLink(t)}</td><td>${pname(proj(t.p))}</td><td class="sub">予定 ${t.est}h → 実績 ${fmt(spent(t))}</td><td><button class="btn" data-act="undone" data-id="${t.id}">戻す</button></td></tr>`).join('')}</table></div>`:''}`;
+  const sch=schedule(), impName=['','低','中','高'];
+  const inProj=t=>!tproj||t.p===tproj;
+  const bar=filterBar();
+  if(tstate==='done'){
+    const rows=S.tasks.filter(t=>t.done&&inProj(t)&&inDonePeriod(t)).sort((a,b)=>(b.doneDate||'').localeCompare(a.doneDate||''));
+    const est=rows.reduce((s,t)=>s+t.est,0), act=rows.reduce((s,t)=>s+spent(t),0);
+    return quick()+`<div class="card"><h2>タスク一覧</h2>${bar}
+    <div class="sub">${rows.length}件 ・ 予定 ${hrs(est)}h ・ 実績 ${fmt(act)}</div>
+    <table class="compact"><tr><th>タスク</th><th>完了日</th><th>期限</th><th class="num">予定</th><th class="num">実績</th></tr>
+    ${rows.map(t=>`<tr data-row="${t.id}" class="${detailId===t.id?'picked':''}"><td class="name">${titleLink(t)}<div class="sub">${pname(proj(t.p))}</div></td>
+    <td>${md(t.doneDate)}</td><td>${md(t.due)}${t.due&&t.doneDate>t.due?'<div class="bad">期限超過</div>':''}</td><td class="num">${hrs(t.est)}h</td><td class="num">${fmt(spent(t))}</td></tr>`).join('')||'<tr><td colspan="5" class="sub">条件に合う完了タスクはありません</td></tr>'}</table></div>`;
+  }
+  const all=ordered().filter(t=>!isHeld(t)), list=all.filter(inProj);
+  return quick()+`<div class="card"><h2>タスク一覧</h2>${bar}
+  <div class="sub">${list.length}件（ルール順。順の番号は全体での順位）</div><table class="compact">
+  <tr><th>順</th><th>タスク</th><th>期限</th><th>終了見込み</th><th class="num">残り/予定</th><th class="num">実績</th></tr>
+  ${list.map(t=>{const r=sch.get(t.id);return `<tr data-row="${t.id}" class="${detailId===t.id?'picked':''}">
+   <td><span class="rank">${all.indexOf(t)+1}</span></td>
+   <td class="name">${t.pin?'📌 ':''}${titleLink(t)}<div class="sub">${pname(proj(t.p))} ・ 重要度${impName[t.imp]}${startText(t)?` ・ ${startText(t)}`:''}</div></td>
+   <td>${md(t.due)}</td><td>${md(r.end)}<div>${status(t,r)}</div></td>
+   <td class="num">${hrs(t.remain)} / ${hrs(t.est)}h</td><td class="num">${fmt(spent(t))}</td></tr>`}).join('')||'<tr><td colspan="6" class="sub">条件に合うタスクはありません</td></tr>'}
+  </table></div>${holdCard(sch,inProj)}`;
 },
 plan(){
   const sch=schedule(), list=ordered();
   const days=Array.from({length:35},(_,i)=>addDays(TODAY,i));
   return `<div class="card"><h2>終了見込み（5週間）</h2>
-  <div class="sub">1日の割当可能時間 ＝ 勤務 ${S.cfg.work}h − 割込み枠 ${S.cfg.buffer}h − その日の定例。赤線は期限、数字はその日の割当h。</div>
+  <div class="sub">1日の割当可能時間 ＝ 勤務 ${S.cfg.work}h − 割込み枠 ${S.cfg.buffer}h − その日の定例。赤線は期限、黄線は実施日、数字はその日の割当h。</div>
   <table class="gantt"><tr><th class="name">タスク</th>${days.map(d=>`<th class="${isOff(d)?'off':''}">${+d.slice(8)===1||d===TODAY?+d.slice(5,7)+'/':''}${+d.slice(8)}<br>${WD[date(d).getDay()]}</th>`).join('')}</tr>
   ${list.map((t,i)=>{const r=sch.get(t.id),c=proj(t.p).color;return `<tr data-row="${t.id}" class="${detailId===t.id?'picked':''}"><td class="name"><span class="rank">${i+1}</span> ${titleLink(t)}${isHeld(t)?' <span class="warn">保留</span>':''}<div class="sub">見込み ${md(r.end)}　${status(t,r)}</div></td>
-   ${days.map(d=>`<td class="${isOff(d)?'off':''} ${t.due===d?'dl':''}">${r.alloc[d]?`<div class="bar" style="background:${esc(c)}">${hrs(r.alloc[d])}</div>`:''}</td>`).join('')}</tr>`}).join('')}
+   ${days.map(d=>`<td class="${isOff(d)?'off':''} ${t.due===d?'dl':''} ${t.startType==='on'&&t.start===d?'st':''}">${r.alloc[d]?`<div class="bar" style="background:${esc(c)}">${hrs(r.alloc[d])}</div>`:''}</td>`).join('')}</tr>`}).join('')}
   </table></div>`;
 },
 report(){
@@ -339,6 +409,190 @@ settings(){
   </table><button class="btn" data-act="padd">＋ プロジェクト追加</button></div>`;
 }};
 
+/* ===== 一括編集：変更は下書きに持ち、「適用」で反映する ===== */
+const BCOLS=[['title','タスク名'],['p','プロジェクト'],['imp','重要度'],['due','期限'],['start','日付'],['est','予定h'],['remain','残りh'],['pin','📌'],['hold','保留']];
+const DCOLS=[['title','タスク名'],['p','プロジェクト'],['imp','重要度'],['due','期限'],['doneDate','完了日'],['est','予定h']];
+const DOPS=[['doneDate','完了日を指定する'],['imp','重要度を変える']];
+const cols=()=>tstate==='done'?DCOLS:BCOLS;
+let picked=new Set(), bsort='', blate=false, border=null, note='';
+const draft=()=>S.draft||(S.draft={changes:{},added:[],del:[]});
+const dirtyCount=()=>{const d=draft(),ids=new Set([...Object.keys(d.changes).map(Number),...d.del]);d.added.forEach(t=>ids.delete(t.id));return ids.size+d.added.length};
+const merged=()=>{const d=draft();return S.tasks.filter(t=>!d.del.includes(t.id)).map(t=>({...t,...d.changes[t.id]})).concat(d.added)};
+const rowOf=id=>draft().added.find(t=>t.id===id)||(task(id)&&{...task(id),...draft().changes[id]});
+function preview(tasks){
+  const keep=S.tasks; S.tasks=tasks;
+  const sch=schedule(); S.tasks=keep;
+  const late=tasks.filter(t=>!t.done&&t.due&&t.remain>0&&sch.has(t.id)&&(!sch.get(t.id).end||sch.get(t.id).end>t.due));
+  return {sch,late:new Set(late.map(t=>t.id))};
+}
+function setField(id,f,v){
+  const d=draft(), added=d.added.find(t=>t.id===id);
+  if(['est','remain','imp'].includes(f))v=Math.max(0,+v||0);
+  if(added){if(f==='est'&&added.remain===added.est)added.remain=v;added[f]=v;return}
+  const orig=task(id); if(!orig)return;
+  const c=d.changes[id]||(d.changes[id]={});
+  const same=typeof v==='boolean'?!!orig[f]===v:String(orig[f]??(f==='startType'?'after':''))===String(v);
+  if(same)delete c[f];else c[f]=v;
+  if(!Object.keys(c).length)delete d.changes[id];
+}
+function newTask(o){
+  const est=o.est??2;
+  const t={id:S.nextId++,p:o.p||tproj||S.projects.find(p=>p.active).id,title:o.title,est,remain:est,imp:o.imp||2,due:o.due||'',start:'',pin:false,done:false,hold:false};
+  draft().added.push(t); if(border)border.push(t.id); return t;
+}
+function makeOrder(){
+  // 削除予定の行も、取り消せるように残す
+  const d=draft(), all=S.tasks.map(t=>({...t,...d.changes[t.id]})).concat(d.added).filter(t=>{
+    const o=task(t.id);
+    return tstate==='done'?!!o&&o.done&&inDonePeriod(o):!o||!o.done;
+  });
+  const rank=ordered().map(t=>t.id), pos=t=>{const i=rank.indexOf(t.id);return i<0?999:i};
+  const by={title:(a,b)=>a.title.localeCompare(b.title,'ja'),p:(a,b)=>pidx(a.p)-pidx(b.p),imp:(a,b)=>b.imp-a.imp,
+    due:(a,b)=>(a.due||'9999').localeCompare(b.due||'9999'),start:(a,b)=>(a.start||'').localeCompare(b.start||''),
+    est:(a,b)=>b.est-a.est,remain:(a,b)=>b.remain-a.remain,pin:(a,b)=>(b.pin|0)-(a.pin|0),hold:(a,b)=>(b.hold|0)-(a.hold|0),doneDate:(a,b)=>(b.doneDate||'').localeCompare(a.doneDate||'')};
+  const key=bsort||(tstate==='done'?'doneDate':'');
+  const late=preview(merged()).late;
+  border=all.filter(t=>(!tproj||t.p===tproj)&&(tstate==='done'||!blate||late.has(t.id))).sort((a,b)=>(by[key]?.(a,b)||0)||pos(a)-pos(b)).map(t=>t.id);
+}
+function cellInput(t,f){
+  const a=`data-b="${t.id}" data-f="${f}" data-k="${t.id}:${f}" aria-label="${cols().find(c=>c[0]===f)?.[1]||'日付の種類'}"`;
+  if(f==='p')return `<select ${a}>${popts(t.p)}</select>`;
+  if(f==='imp')return impSel(t.imp,a);
+  if(f==='pin'||f==='hold')return `<input type="checkbox" ${a} ${t[f]?'checked':''}>`;
+  if(f==='due'||f==='doneDate')return `<input type="date" ${a} value="${esc(t[f])}">`;
+  if(f==='start')return `<span class="pair"><input type="date" ${a} value="${esc(t[f])}">${startSel(t.startType,`data-b="${t.id}" data-f="startType" data-k="${t.id}:startType" aria-label="日付の種類"`)}</span>`;
+  if(f==='est'||f==='remain')return `<input type="number" step="0.25" min="0" ${a} value="${hrs(t[f])}">`;
+  return `<input class="btitle" ${a} value="${esc(t.title)}">`;
+}
+const BOPS=[['start','着手可能日を指定する'],['startOn','実施日を指定する'],['startNone','日付を解除する'],['due','期限を指定する'],['shift','期限をずらす'],['dueNone','期限をなしにする'],['imp','重要度を変える']];
+let bop='start';
+function opInput(){
+  if(bop==='due'||bop==='start'||bop==='startOn')return '<input type="date" id="bVal" aria-label="日付">';
+  if(bop==='shift')return '<span><input type="number" id="bVal" value="7" aria-label="日数"> 日後へ</span>';
+  if(bop==='imp')return impSel(2,'id="bVal" aria-label="重要度"');
+  return '';
+}
+function bulkView(){
+  if(!border)makeOrder();
+  const done=tstate==='done', ops=done?DOPS:BOPS;
+  if(!ops.some(o=>o[0]===bop))bop=ops[0][0];
+  const d=draft(), rows=border.map(rowOf).filter(Boolean);
+  picked=new Set([...picked].filter(id=>border.includes(id)));
+  const opts=S.projects.filter(p=>p.active);
+  return `<div class="card"><h2>一括編集</h2>
+  ${filterBar(done?'':`<label><input type="checkbox" id="blate" ${blate?'checked':''}> 遅延のみ</label>`)}
+  <div class="row bulkbar" ${picked.size?'':'hidden'}><b id="pickedN">${picked.size}件選択</b>
+    <span class="group"><span class="sub">プロジェクト</span><select id="bP" aria-label="プロジェクト">${S.projects.filter(p=>p.active).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn primary" data-act="bProj">変更</button></span>
+    <span class="sep"></span><span class="sub">その他</span>
+    <select id="bop" aria-label="変更する内容">${ops.map(([k,l])=>`<option value="${k}" ${k===bop?'selected':''}>${l}</option>`).join('')}</select>
+    ${opInput()}<button class="btn" data-act="bRun">反映</button>
+    <span class="others"><button class="link" data-act="bDone">${done?'未完了に戻す':'完了にする'}</button><button class="link" data-act="bRevert">変更を取り消す</button><button class="link bad" data-act="bDel">削除</button></span></div>
+  <table class="compact sheet"><tr><th><input type="checkbox" id="pickAll" ${rows.length&&picked.size===rows.length?'checked':''} aria-label="すべて選択"></th>
+  ${cols().map(([k,l])=>`<th class="${k==='title'?'stick':''}"><button class="link" data-act="bSort" data-id="${k}">${l}${bsort===k?' ▼':''}</button></th>`).join('')}<th>${done?'状態':'終了見込み'}</th></tr>
+  ${rows.map(t=>{return `<tr data-br="${t.id}">
+    <td><input type="checkbox" data-pick="${t.id}" ${picked.has(t.id)?'checked':''} aria-label="選択"></td>
+    ${cols().map(([k])=>`<td data-c="${k}" class="${k==='title'?'stick':''}">${cellInput(t,k)}</td>`).join('')}<td class="fc"></td></tr>`}).join('')}
+  ${done?(rows.length?'':`<tr><td colspan="${DCOLS.length+2}" class="sub">条件に合う完了タスクはありません</td></tr>`):`<tr class="newrow"><td>＋</td><td class="stick"><input class="btitle" data-new data-k="new:title" placeholder="新しいタスク名を入力"></td><td colspan="${BCOLS.length}" class="sub">入力して Enter で追加</td></tr>`}</table>
+  <details id="pasteBox" ${done?'hidden':''} style="margin-top:10px"><summary>表計算ソフトから貼り付けて追加</summary>
+    <div class="sub">列の順：タスク名 / プロジェクト名 / 期限（2027-01-15）/ 予定h / 重要度（高・中・低）。タブ区切りで、タスク名以外は省略できます。</div>
+    <textarea id="paste" rows="4" style="width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:6px"></textarea>
+    <button class="btn" data-act="bPaste">下書きに追加</button></details>
+  ${note?`<div class="warn">${esc(note)}</div>`:''}</div>
+  <div class="card foot" id="bfoot"></div>`;
+}
+/* 表を作り直さずに、見込み・変更の色・フッターだけ更新する（入力中の位置を保つ） */
+function updateBulk(){
+  if(view!=='bulk')return;
+  const d=draft(), now=preview(S.tasks), next=preview(merged());
+  document.querySelectorAll('tr[data-br]').forEach(tr=>{
+    const id=+tr.dataset.br, t=rowOf(id), isNew=d.added.some(x=>x.id===id), gone=d.del.includes(id), r=next.sch.get(id);
+    const toDone=d.changes[id]?.done===true, reopen=d.changes[id]?.done===false;
+    tr.classList.toggle('isnew',isNew); tr.classList.toggle('gone',gone||toDone);
+    tr.querySelectorAll('td[data-c]').forEach(td=>td.classList.toggle('changed',!!d.changes[id]&&(td.dataset.c in d.changes[id]||(td.dataset.c==='start'&&'startType' in d.changes[id]))));
+    tr.querySelector('.fc').innerHTML=gone?'<span class="bad">削除予定</span>':toDone?'<span class="ok">完了予定</span>':reopen?'<span class="warn">未完了に戻す予定</span>':t.done?'<span class="ok">完了</span>':r?`${md(r.end)} ${status(t,r)}`:'<span class="sub">保留（再開日未定）</span>';
+  });
+  const n=dirtyCount(), a=now.late.size, b=next.late.size;
+  $('bfoot').innerHTML=`<div class="row"><b>${n}件の変更</b><span>遅延 ${a}件 → <b class="${b>a?'bad':b<a?'ok':''}">${b}件</b></span>
+    <span style="margin-left:auto"></span><button class="btn" data-act="bDiscard" ${n?'':'disabled'}>すべて取り消す</button><button class="btn primary" data-act="bApply" ${n?'':'disabled'}>適用</button></div>`;
+  const tab=document.querySelector('[data-view=bulk]'); if(tab)tab.textContent=n?'一括編集 ●':'一括編集';
+}
+function removeTask(id){
+  if(S.running&&S.running.task===id)stopTimer();
+  const t=task(id);S.entries.forEach(e=>{if(e.task===id){e.task=null;e.memo=e.memo?`${t.title}：${e.memo}`:t.title}});
+  S.tasks=S.tasks.filter(x=>x!==t);
+}
+function applyDraft(){
+  const d=draft();
+  for(const[id,c]of Object.entries(d.changes)){
+    const t=task(+id); if(!t||d.del.includes(+id))continue;
+    if((c.done||c.hold)&&S.running&&S.running.task===+id)stopTimer();
+    if('hold' in c)Object.assign(t,{resume:'',holdReason:''});
+    Object.assign(t,c);
+    if('done' in c)t.doneDate=c.done?(c.doneDate||TODAY):'';
+  }
+  d.del.forEach(id=>task(id)&&removeTask(id));
+  S.tasks.push(...d.added);
+  S.draft=null;border=null;picked.clear();
+}
+const bulkActs={
+  bSort:k=>{bsort=bsort===k?'':k;border=null},
+  bProj:()=>{const v=$('bP').value;picked.forEach(id=>setField(id,'p',v));note=''},
+  bRun:()=>{
+    if(bop==='dueNone'||bop==='startNone'){const f=bop==='dueNone'?'due':'start';return picked.forEach(id=>setField(id,f,''))}
+    const v=$('bVal').value; note=v===''?'値を入力してから「反映」を押してください':''; if(!note)picked.forEach(id=>{
+      if(bop==='start'||bop==='startOn'){setField(id,'start',v);return setField(id,'startType',bop==='startOn'?'on':'after')}
+      if(bop!=='shift')return setField(id,bop,v);
+      const t=rowOf(id);if(t.due)setField(id,'due',addDays(t.due,+v||0));
+    });
+  },
+  bDone:()=>picked.forEach(id=>{const d=draft();if(d.added.some(t=>t.id===id))return;setField(id,'done',tstate!=='done')}),
+  bDel:()=>{const d=draft();picked.forEach(id=>{
+    if(d.added.some(t=>t.id===id)){d.added=d.added.filter(t=>t.id!==id);border=border.filter(x=>x!==id)}
+    else if(!d.del.includes(id))d.del.push(id)})},
+  bRevert:()=>{const d=draft();picked.forEach(id=>{delete d.changes[id];d.del=d.del.filter(x=>x!==id)})},
+  bDiscard:()=>{S.draft=null;border=null;picked.clear();note=''},
+  bApply:()=>{applyDraft();note=''},
+  bPaste:()=>{
+    let n=0,bad=0;
+    for(const line of $('paste').value.split('\n')){
+      const[title='',pn='',due='',est='',imp='']=line.split('\t').map(x=>x.trim()); if(!title)continue;
+      const p=S.projects.find(x=>x.name===pn), m=due.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+      const day=m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:'';
+      if((pn&&!p)||(due&&(!day||iso(date(day))!==day))||(est&&!(+est>=0)))bad++;
+      newTask({title,p:p?.id,due:day&&iso(date(day))===day?day:'',est:est&&+est>=0?+est:undefined,imp:{'高':3,'中':2,'低':1}[imp]});n++;
+    }
+    note=n?`${n}件を下書きに追加しました${bad?`（${bad}件は読み取れない項目を既定値にしました）`:''}`:'貼り付ける行がありません';
+  }
+};
+document.addEventListener('change',ev=>{
+  const el=ev.target,d=el.dataset;
+  if(d.b){
+    const id=+d.b, v=el.type==='checkbox'?el.checked:el.value;
+    if(d.f==='title'&&!v.trim()){el.value=rowOf(id).title;return}
+    setField(id,d.f,v);save();updateBulk();
+  }else if('new' in d){
+    if(!el.value.trim())return;
+    const t=newTask({title:el.value.trim()});el.value='';
+    if(pointer){pending=true;save();return}
+    setTimeout(()=>{const k=document.activeElement?.dataset?.k;render();focusKey(k&&k.startsWith('new:')?'new:title':k||`${t.id}:p`)});
+  }else if(d.pick){
+    el.checked?picked.add(+d.pick):picked.delete(+d.pick);
+    document.querySelector('.bulkbar').hidden=!picked.size;$('pickedN').textContent=`${picked.size}件選択`;
+  }else if(el.id==='pickAll'){picked=new Set(el.checked?border:[]);render()}
+  else if(el.id==='bop'){bop=el.value;render()}
+  else if(el.id==='blate'){blate=el.checked;border=null;render()}
+});
+const focusKey=k=>document.querySelector(`[data-k="${k}"]`)?.focus();
+/* Enterで下の行、Shift+Enterで上の行へ */
+document.addEventListener('keydown',ev=>{
+  const el=ev.target;
+  if(ev.key!=='Enter'||ev.isComposing||!(el.dataset.b||'new' in el.dataset))return;
+  ev.preventDefault();
+  if('new' in el.dataset){el.dispatchEvent(new Event('change',{bubbles:true}));return}
+  const tr=el.closest('tr'), next=ev.shiftKey?tr.previousElementSibling:tr.nextElementSibling;
+  (next?.querySelector(`[data-f="${el.dataset.f}"]`)||next?.querySelector('[data-new]'))?.focus();
+});
+
 function renderBar(){
   const r=S.running; let html='';
   if(r){
@@ -357,9 +611,12 @@ function tick(){
 }
 function render(){
   renderBar();
-  $('nav').innerHTML=[['today','今日'],['tasks','タスク'],['plan','見込み'],['report','工数'],['settings','設定']].map(([k,l])=>`<button class="${view===k?'on':''}" data-view="${k}">${l}</button>`).join('');
+  $('nav').innerHTML=[['today','今日'],['tasks','タスク'],['bulk','一括編集'],['plan','見込み'],['report','工数'],['settings','設定']].map(([k,l])=>`<button class="${view===k?'on':''}" data-view="${k}">${l}</button>`).join('');
   $('clock').textContent=`モック上の今日：${md(TODAY)}`;
+  if(view==='bulk')detailId=null;
+  $('main').style.maxWidth=view==='bulk'?'none':'';
   $('main').innerHTML=VIEWS[view]();
+  updateBulk();
   const side=$('side'),top=$('bar').offsetHeight;
   side.hidden=!task(detailId);side.style.top=top+'px';side.style.height=`calc(100vh - ${top}px)`;
   side.innerHTML=side.hidden?'':VIEWS.detail();
@@ -373,13 +630,20 @@ function stopTimer(){
 }
 function openDetail(id){if(detailId!==id){detailId=id;confirmDel=false;$('side').scrollTop=0}}
 const ACT={
+  ...bulkActs,
   timer:id=>{if(S.running&&S.running.task===+id)stopTimer();else startTimer(target('t:'+id))},
   stop:()=>stopTimer(),
   discard:()=>{S.running=null},
   freeTimer:()=>{const f=Object.fromEntries(new FormData($('manual')));startTimer(target(f.target),f.memo)},
   add:(id,el)=>{const t=task(+id);log(t.p,t.id,+el.dataset.h)},
-  done:id=>{if(S.running&&S.running.task===+id)stopTimer();task(+id).done=true},
-  undone:id=>{task(+id).done=false},
+  done:id=>{if(S.running&&S.running.task===+id)stopTimer();Object.assign(task(+id),{done:true,doneDate:TODAY})},
+  undone:id=>{Object.assign(task(+id),{done:false,doneDate:''})},
+  tState:k=>{tstate=k;border=null;picked.clear();note=''},
+  tRange:k=>{
+    border=null;picked.clear();
+    const first=TODAY.slice(0,8)+'01', prevEnd=addDays(first,-1);
+    [dfrom,dto]=k==='this'?[first,TODAY]:k==='last'?[prevEnd.slice(0,8)+'01',prevEnd]:['',''];
+  },
   delE:id=>{const e=S.entries.find(x=>x.id===id),t=task(e.task);if(t)t.remain=+(t.remain+e.h).toFixed(6);S.entries=S.entries.filter(x=>x!==e)},
   cell:id=>{sel=sel===id?null:id},
   up:i=>{i=+i;[S.rules[i-1],S.rules[i]]=[S.rules[i],S.rules[i-1]]},
@@ -390,20 +654,18 @@ const ACT={
   close:()=>{detailId=null},
   delTask:id=>{
     if(!confirmDel){confirmDel='next';return}
-    if(S.running&&S.running.task===+id)stopTimer();
-    const t=task(+id);S.entries.forEach(e=>{if(e.task===t.id){e.task=null;e.memo=e.memo?`${t.title}：${e.memo}`:t.title}});
-    S.tasks=S.tasks.filter(x=>x!==t);detailId=null;
+    removeTask(+id);detailId=null;
   },
-  hold:id=>{if(S.running&&S.running.task===+id)stopTimer();Object.assign(task(+id),{hold:true,resume:'',holdReason:''});if(detailId!==+id)view='tasks'},
+  hold:id=>{if(S.running&&S.running.task===+id)stopTimer();Object.assign(task(+id),{hold:true,resume:'',holdReason:''});openDetail(+id)},
   resume:id=>{Object.assign(task(+id),{hold:false,resume:''})},
   rStart:id=>{if(S.running&&S.running.rid===id)return stopTimer();const r=S.recur.find(x=>x.id===id);startTimer({task:null,p:r.p,rid:r.id},r.name)},
   rLog:id=>{const r=S.recur.find(x=>x.id===id);log(r.p,null,r.min/60,r.name,day,r.at,r.at?hm(mins(r.at)+r.min):'',r.id)},
   rAdd:()=>S.recur.push({id:'r'+Date.now(),name:'新しい定例',p:'c',min:30,cycle:'weekly',arg:1,at:''}),
   rDel:i=>{S.recur.splice(+i,1)},
-  reset:()=>{detailId=null;S=sample();sel=null;day=TODAY}
+  reset:()=>{detailId=null;border=null;picked.clear();note='';S=sample();sel=null;day=TODAY}
 };
 document.addEventListener('click',ev=>{
-  const v=ev.target.closest('[data-view]'); if(v){view=v.dataset.view;confirmDel=false;render();return}
+  const v=ev.target.closest('[data-view]'); if(v){if(view!=='bulk'){border=null;note=''}view=v.dataset.view;confirmDel=false;render();return}
   const a=ev.target.closest('[data-act]');
   if(!a){
     const row=ev.target.closest('tr[data-row]');
@@ -419,7 +681,11 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&detailId!==null){
 document.addEventListener('change',ev=>{
   const el=ev.target,d=el.dataset,val=el.type==='checkbox'?el.checked:el.value;
   msg='';
-  if(el.id==='month'){month=val||month;sel=null}
+  if(['tproj','dfrom','dto'].includes(el.id)){border=null;picked.clear()}
+  if(el.id==='tproj')tproj=val;
+  else if(el.id==='dfrom')dfrom=val;
+  else if(el.id==='dto')dto=val;
+  else if(el.id==='month'){month=val||month;sel=null}
   else if(el.id==='day'){day=val||TODAY}
   else if(el.id==='runFrom'){
     const d=new Date(S.running.at),[h,m]=val.split(':').map(Number);d.setHours(h,m,0,0);
