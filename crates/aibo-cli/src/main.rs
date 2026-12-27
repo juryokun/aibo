@@ -187,7 +187,7 @@ fn add(core: &mut Core, add: &Add, now: NaiveDateTime) -> Result<Vec<String>, Fa
     let new = NewTask {
         project_id: project.id,
         title: add.title.clone(),
-        est_min,
+        est_min: Some(est_min),
         importance: 2,
         due,
     };

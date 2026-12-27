@@ -42,6 +42,23 @@ fn hours_value(args: &Value) -> Res<i64> {
     duration(args, "value", Unit::Hours)
 }
 
+/// 予定工数。空欄は None
+fn estimate(args: &Value, key: &str) -> Res<Option<i64>> {
+    if str_arg(args, key)?.trim().is_empty() {
+        return Ok(None);
+    }
+    duration(args, key, Unit::Hours).map(Some)
+}
+
+/// 予定工数の表示。未入力は空欄
+fn show_estimate(minutes: i64) -> String {
+    if minutes == 0 {
+        String::new()
+    } else {
+        format_duration(minutes)
+    }
+}
+
 /// 空欄は None
 fn clock(args: &Value, key: &str) -> Res<Option<i64>> {
     let s = str_arg(args, key)?;
@@ -121,7 +138,8 @@ fn summary_json(core: &Core, projects: &[Project], g: &Summary) -> Res<Value> {
 /// 終了見込みの状態（02-scheduling の表）
 fn status_json(schedule: &Schedule, t: &Task) -> Vec<Value> {
     let (message, tone) = match schedule.due_status(t) {
-        DueStatus::Finished => ("残り0h・完了待ち".to_string(), "ok"),
+        DueStatus::NoEstimate => ("工数未入力".to_string(), "sub"),
+        DueStatus::Finished => ("予定工数に到達".into(), "ok"),
         DueStatus::NotComputable => ("算出不可".into(), "bad"),
         DueStatus::NoDue => ("期限なし".into(), "sub"),
         DueStatus::Late(n) => (format!("遅延 +{n}営業日"), "bad"),
@@ -211,7 +229,12 @@ fn detail_view(core: &Core, id: i64, now: NaiveDateTime) -> Res<Value> {
         .filter(|e| e.is_adjust)
         .map(|e| e.minutes)
         .sum();
-    let gap = actual + t.remain_min - t.est_min;
+    // 予定工数を超えた分
+    let over = if t.est_min > 0 {
+        (actual - t.est_min).max(0)
+    } else {
+        0
+    };
     let plan = schedule.plans.get(&id).filter(|_| !t.is_done());
     let projects: Vec<Value> = core
         .projects()
@@ -242,12 +265,10 @@ fn detail_view(core: &Core, id: i64, now: NaiveDateTime) -> Res<Value> {
         "url": t.url,
         "webUrl": is_web_url(&t.url),
         "running": core.timer().map_err(text)?.is_some_and(|x| x.task_id == Some(id)),
-        "est": format_duration(t.est_min),
-        "remain": format_duration(t.remain_min),
+        "est": show_estimate(t.est_min),
         "actual": format_duration(actual),
         "adjust": signed(adjust),
-        "gap": if gap > 0 { format!("+{}", format_duration(gap)) } else { format_duration(gap) },
-        "over": gap > 0,
+        "over": (over > 0).then(|| format!("+{}", format_duration(over))),
         "end": plan.and_then(|p| p.end).map(label_date),
         "status": plan.map(|_| status_json(&schedule, &t)),
         "alloc": plan.filter(|p| p.end.is_some()).map(|p| {
@@ -281,8 +302,7 @@ fn task_patch(field: &str, args: &Value) -> Res<TaskPatch> {
         "importance" => {
             p.importance = Some(string()?.parse().map_err(|_| "重要度の指定が不正です")?)
         }
-        "est" => p.est_min = Some(duration(args, "value", Unit::Hours)?),
-        "remain" => p.remain_min = Some(duration(args, "value", Unit::Hours)?),
+        "est" => p.est_min = Some(estimate(args, "value")?.unwrap_or(0)),
         "due" => p.due = Some(optional_date()?),
         "startDate" => p.start_date = Some(optional_date()?),
         "startType" => {
@@ -426,7 +446,7 @@ fn tasks_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                     "doneDate": t.done_date.map(label_date),
                     "due": t.due.map(label_date),
                     "overdue": t.due.zip(t.done_date).is_some_and(|(due, done)| done > due),
-                    "est": format_duration(t.est_min),
+                    "est": show_estimate(t.est_min),
                     "actual": format_duration(actual),
                 }))
             })
@@ -461,8 +481,7 @@ fn tasks_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                 "due": t.due.map(label_date),
                 "end": end(t),
                 "status": status_json(&schedule, t),
-                "remain": format_duration(t.remain_min),
-                "est": format_duration(t.est_min),
+                "est": show_estimate(t.est_min),
                 "actual": format_duration(actual_of(core, t.id)?),
             }));
         }
@@ -715,7 +734,7 @@ fn today_view(core: &Core, day: NaiveDate, now: NaiveDateTime) -> Res<Value> {
         .map_err(text)?
         .into_iter()
         .map(|t| {
-            let starts = schedule.starts_today(&t);
+            let starts = !t.is_done() && schedule.starts_today(&t);
             json!({
                 "id": t.id,
                 "rank": rank.iter().position(|x| x.id == t.id).map(|i| i + 1),
@@ -726,8 +745,11 @@ fn today_view(core: &Core, day: NaiveDate, now: NaiveDateTime) -> Res<Value> {
                 "planned": format_duration(
                     schedule.plans.get(&t.id).and_then(|p| p.alloc.get(&today)).copied().unwrap_or(0),
                 ),
-                "remain": format_duration(t.remain_min),
+                "est": show_estimate(t.est_min),
+                "actual": format_duration(t.spent_min),
                 "running": running_task == Some(t.id),
+                "done": t.is_done(),
+                "held": t.is_held(today),
             })
         })
         .collect::<Vec<_>>();
@@ -741,7 +763,7 @@ fn today_view(core: &Core, day: NaiveDate, now: NaiveDateTime) -> Res<Value> {
         .iter()
         .filter(|t| {
             let end = schedule.plans.get(&t.id).and_then(|p| p.end);
-            t.remain_min > 0 && t.due.is_some_and(|due| !end.is_some_and(|end| end <= due))
+            t.remain_min() > 0 && t.due.is_some_and(|due| !end.is_some_and(|end| end <= due))
         })
         .map(|t| t.title.as_str())
         .collect();
@@ -822,7 +844,7 @@ pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> 
             let new = NewTask {
                 project_id: id_arg(args, "projectId")?,
                 title: str_arg(args, "title")?.to_string(),
-                est_min: duration(args, "est", Unit::Hours)?,
+                est_min: estimate(args, "est")?,
                 importance: id_arg(args, "importance")?,
                 due: if due.is_empty() {
                     None
@@ -901,14 +923,6 @@ pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> 
                 .map_err(|e| format!("URL を開けません: {e}"))?;
         }
         "complete" => core.complete_task(id_arg(args, "id")?, now).map_err(text)?,
-        "set_remain" => {
-            let patch = aibo_core::TaskPatch {
-                remain_min: Some(duration(args, "value", Unit::Hours)?),
-                ..Default::default()
-            };
-            core.update_task(id_arg(args, "id")?, &patch)
-                .map_err(text)?;
-        }
         "log_recurrence" => {
             core.log_recurrence(id_arg(args, "id")?, date_of(str_arg(args, "day")?)?)
                 .map_err(text)?;
@@ -1015,7 +1029,10 @@ mod tests {
             (&record["start"], &record["end"]),
             (&json!("08:00"), &json!("09:00"))
         );
-        assert_eq!(view["list"][0]["remain"], "1h");
+        assert_eq!(
+            (&view["list"][0]["planned"], &view["list"][0]["actual"]),
+            (&json!("1h"), &json!("1h"))
+        );
 
         let bad = json!({"id": record["id"], "start": "08:00", "end": "07:00"});
         assert_eq!(
@@ -1033,6 +1050,31 @@ mod tests {
             DURATION_ERROR
         );
         assert!(core.tasks().unwrap().is_empty());
+    }
+
+    #[test]
+    fn blank_estimate() {
+        let mut core = core();
+        let args = json!({"projectId": 1, "title": "未定", "est": " ", "importance": 2, "due": "2026-12-23"});
+        run(&mut core, "add_task", args);
+        let view = run(&mut core, "tasks", json!({"state": "open"}));
+        assert_eq!(
+            (
+                &view["rows"][0]["est"],
+                &view["rows"][0]["status"][0]["text"]
+            ),
+            (&json!(""), &json!("工数未入力"))
+        );
+        let today = run(&mut core, "today", json!({}));
+        assert_eq!((&today["list"], &today["late"]), (&json!([]), &json!([])));
+
+        let edit = |core: &mut Core, value: &str| {
+            let args = json!({"id": 1, "field": "est", "value": value});
+            run(core, "update_task", args);
+            run(core, "detail", json!({"id": 1}))["est"].clone()
+        };
+        assert_eq!(edit(&mut core, "1h"), "1h");
+        assert_eq!(edit(&mut core, ""), "");
     }
 
     #[test]
@@ -1058,8 +1100,8 @@ mod tests {
             (&json!("https://example.com/1"), &json!(true))
         );
         assert_eq!(
-            (&view["remain"], &view["actual"], &view["gap"]),
-            (&json!("30m"), &json!("1h30m"), &json!("-1h"))
+            (&view["est"], &view["actual"], &view["over"]),
+            (&json!("3h"), &json!("1h30m"), &Value::Null)
         );
         assert_eq!(view["days"][0]["records"][0]["end"], "11:30");
 

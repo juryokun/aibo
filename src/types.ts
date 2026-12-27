@@ -53,8 +53,12 @@ export interface TodayTask {
   due: string | null;
   startNote: string | null;
   planned: string;
-  remain: string;
+  est: string;
+  /** 実績の合計 */
+  actual: string;
   running: boolean;
+  done: boolean;
+  held: boolean;
 }
 
 export interface Recurrence {
@@ -100,7 +104,6 @@ export interface OpenRow {
   due: string | null;
   end: string | null;
   status: Status[];
-  remain: string;
   est: string;
   actual: string;
 }
@@ -265,7 +268,6 @@ export interface BulkRow {
   startDate: string;
   startType: 'on' | 'after';
   est: string;
-  remain: string;
   pinned: boolean;
   held: boolean;
   doneDate: string;
@@ -329,11 +331,10 @@ export interface Detail {
   webUrl: boolean;
   running: boolean;
   est: string;
-  remain: string;
   actual: string;
   adjust: string | null;
-  gap: string;
-  over: boolean;
+  /** 予定工数を超えた分 */
+  over: string | null;
   end: string | null;
   status: Status[] | null;
   alloc: string[] | null;

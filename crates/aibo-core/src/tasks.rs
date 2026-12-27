@@ -18,8 +18,10 @@ pub struct Task {
     pub id: i64,
     pub project_id: i64,
     pub title: String,
+    /// 予定工数。0 は未入力
     pub est_min: i64,
-    pub remain_min: i64,
+    /// 記録した工数の合計
+    pub spent_min: i64,
     /// 3高 2中 1低
     pub importance: i64,
     pub due: Option<NaiveDate>,
@@ -39,6 +41,11 @@ impl Task {
         self.done_date.is_some()
     }
 
+    /// 予定工数から記録した分を引いた、これから割り当てる工数
+    pub fn remain_min(&self) -> i64 {
+        (self.est_min - self.spent_min).max(0)
+    }
+
     /// 再開予定日が今日以前なら保留中ではない
     pub fn is_held(&self, today: NaiveDate) -> bool {
         self.held && !self.resume_date.is_some_and(|d| d <= today)
@@ -49,7 +56,8 @@ impl Task {
 pub struct NewTask {
     pub project_id: i64,
     pub title: String,
-    pub est_min: i64,
+    /// None は未入力
+    pub est_min: Option<i64>,
     pub importance: i64,
     pub due: Option<NaiveDate>,
 }
@@ -60,7 +68,6 @@ pub struct TaskPatch {
     pub project_id: Option<i64>,
     pub title: Option<String>,
     pub est_min: Option<i64>,
-    pub remain_min: Option<i64>,
     pub importance: Option<i64>,
     pub due: Option<Option<NaiveDate>>,
     pub start_date: Option<Option<NaiveDate>>,
@@ -74,7 +81,8 @@ pub struct TaskPatch {
 }
 
 const COLUMNS: &str =
-    "id, project_id, title, est_min, remain_min, importance, due, start_date, start_type, \
+    "id, project_id, title, est_min, \
+     (SELECT COALESCE(SUM(minutes), 0) FROM entries WHERE task_id = tasks.id), importance, due, start_date, start_type, \
                        pinned, done_date, held, hold_reason, resume_date, memo, url";
 
 fn from_row(r: &Row) -> rusqlite::Result<Task> {
@@ -83,7 +91,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Task> {
         project_id: r.get(1)?,
         title: r.get(2)?,
         est_min: r.get(3)?,
-        remain_min: r.get(4)?,
+        spent_min: r.get(4)?,
         importance: r.get(5)?,
         due: r.get(6)?,
         start_date: r.get(7)?,
@@ -125,12 +133,12 @@ impl Core {
         if title.is_empty() {
             return invalid("タスク名を入力してください");
         }
-        if new.est_min <= 0 {
+        if new.est_min.is_some_and(|m| m <= 0) {
             return invalid("工数は0より大きくしてください");
         }
         self.conn.execute(
-            "INSERT INTO tasks(project_id, title, est_min, remain_min, importance, due) VALUES (?1,?2,?3,?3,?4,?5)",
-            params![new.project_id, title, new.est_min, new.importance.clamp(1, 3), new.due],
+            "INSERT INTO tasks(project_id, title, est_min, importance, due) VALUES (?1,?2,?3,?4,?5)",
+            params![new.project_id, title, new.est_min.unwrap_or(0), new.importance.clamp(1, 3), new.due],
         )?;
         Ok(self.conn.last_insert_rowid())
     }
@@ -149,7 +157,7 @@ impl Core {
         let mut t = self.task(id)?;
         let p = patch.clone();
         let moved = p.project_id.filter(|&new| new != t.project_id);
-        if p.est_min.is_some_and(|m| m < 0) || p.remain_min.is_some_and(|m| m < 0) {
+        if p.est_min.is_some_and(|m| m < 0) {
             return invalid("工数は0以上にしてください");
         }
         if let Some(title) = p.title.filter(|s| !s.trim().is_empty()) {
@@ -157,7 +165,6 @@ impl Core {
         }
         t.project_id = p.project_id.unwrap_or(t.project_id);
         t.est_min = p.est_min.unwrap_or(t.est_min);
-        t.remain_min = p.remain_min.unwrap_or(t.remain_min);
         t.importance = p.importance.map_or(t.importance, |i| i.clamp(1, 3));
         t.due = p.due.unwrap_or(t.due);
         t.start_date = p.start_date.unwrap_or(t.start_date);
@@ -172,15 +179,14 @@ impl Core {
         t.url = p.url.unwrap_or(t.url);
         self.atomic(|core| {
             core.conn.execute(
-                "UPDATE tasks SET project_id=?2, title=?3, est_min=?4, remain_min=?5, importance=?6, due=?7,
-                 start_date=?8, start_type=?9, pinned=?10, done_date=?11, hold_reason=?12, resume_date=?13,
-                 memo=?14, url=?15 WHERE id=?1",
+                "UPDATE tasks SET project_id=?2, title=?3, est_min=?4, importance=?5, due=?6,
+                 start_date=?7, start_type=?8, pinned=?9, done_date=?10, hold_reason=?11, resume_date=?12,
+                 memo=?13, url=?14 WHERE id=?1",
                 params![
                     id,
                     t.project_id,
                     t.title,
                     t.est_min,
-                    t.remain_min,
                     t.importance,
                     t.due,
                     t.start_date,

@@ -46,7 +46,7 @@ function openTable(v: OpenTasksView) {
       (t) => `<tr ${rowAttr(t.id)}><td><span class="rank">${t.rank}</span></td>
    <td class="name">${t.pinned ? '📌 ' : ''}${titleLink(t.id, t.title)}<div class="sub">${pname(t.project)} ・ 重要度${t.importance}${t.start ? ` ・ ${t.start}` : ''}</div></td>
    <td>${t.due ?? '—'}</td><td>${t.end ?? '—'}<div>${statusHtml(t.status)}</div></td>
-   <td class="num">${t.remain} / ${t.est}</td><td class="num">${t.actual}</td></tr>`,
+   <td class="num">${t.est}</td><td class="num">${t.actual}</td></tr>`,
     )
     .join('');
   const held = v.held
@@ -59,7 +59,7 @@ function openTable(v: OpenTasksView) {
     )
     .join('');
   return `<div class="sub">${v.rows.length}件（ルール順。順の番号は全体での順位）</div><table class="tasklist">
-   <tr><th>順</th><th>タスク</th><th>期限</th><th>終了見込み</th><th class="num">残り/予定</th><th class="num">実績</th></tr>
+   <tr><th>順</th><th>タスク</th><th>期限</th><th>終了見込み</th><th class="num">予定</th><th class="num">実績</th></tr>
    ${rows || '<tr><td colspan="6" class="sub">条件に合うタスクはありません</td></tr>'}</table></div>
    ${held ? `<div class="card"><h2>保留中 ${v.held.length}件</h2><table><tr><th>タスク</th><th>再開予定日</th><th>期限</th><th>終了見込み</th></tr>${held}</table>` : ''}`;
 }

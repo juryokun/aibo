@@ -26,7 +26,6 @@ pub struct Change {
     pub start_date: Option<Option<NaiveDate>>,
     pub start_type: Option<StartType>,
     pub est_min: Option<i64>,
-    pub remain_min: Option<i64>,
     pub pinned: Option<bool>,
     pub held: Option<bool>,
     pub done: Option<bool>,
@@ -46,7 +45,6 @@ impl Change {
         t.start_date = self.start_date.unwrap_or(t.start_date);
         t.start_type = self.start_type.unwrap_or(t.start_type);
         t.est_min = self.est_min.unwrap_or(t.est_min);
-        t.remain_min = self.remain_min.unwrap_or(t.remain_min);
         t.pinned = self.pinned.unwrap_or(t.pinned);
         if let Some(held) = self.held {
             t.held = held;
@@ -72,8 +70,8 @@ pub struct Added {
     pub due: Option<NaiveDate>,
     pub start_date: Option<NaiveDate>,
     pub start_type: StartType,
+    /// 予定工数。0 は未入力
     pub est_min: i64,
-    pub remain_min: i64,
     pub pinned: bool,
     pub held: bool,
 }
@@ -85,7 +83,7 @@ impl Added {
             project_id: self.project_id,
             title: self.title.clone(),
             est_min: self.est_min,
-            remain_min: self.remain_min,
+            spent_min: 0,
             importance: self.importance,
             due: self.due,
             start_date: self.start_date,
@@ -126,7 +124,6 @@ pub enum DraftEdit {
     StartDate(Option<NaiveDate>),
     StartType(StartType),
     Est(i64),
-    Remain(i64),
     Pinned(bool),
     Held(bool),
     Done(bool),
@@ -148,7 +145,7 @@ pub struct Preview {
 fn late_ids(tasks: &[Task], schedule: &Schedule) -> HashSet<i64> {
     tasks
         .iter()
-        .filter(|t| !t.is_done() && t.remain_min > 0)
+        .filter(|t| !t.is_done() && t.remain_min() > 0)
         .filter(|t| {
             let (Some(due), Some(plan)) = (t.due, schedule.plans.get(&t.id)) else {
                 return false;
@@ -243,9 +240,7 @@ impl Core {
     fn check_edit(&self, edit: &DraftEdit, current_project: i64) -> Result<()> {
         match edit {
             DraftEdit::Title(t) if t.trim().is_empty() => invalid("タスク名を入力してください"),
-            DraftEdit::Est(m) | DraftEdit::Remain(m) if *m < 0 => {
-                invalid("工数は0以上にしてください")
-            }
+            DraftEdit::Est(m) if *m < 0 => invalid("工数は0以上にしてください"),
             DraftEdit::Importance(i) if !(1..=3).contains(i) => invalid("重要度の指定が不正です"),
             DraftEdit::Project(p) if *p != current_project && !self.project(*p)?.active => {
                 invalid("アーカイブ済みのプロジェクトには移せません")
@@ -260,9 +255,6 @@ impl Core {
                 return Err(Error::NotFound);
             };
             self.check_edit(edit, draft.added[index].project_id)?;
-            if matches!(edit, DraftEdit::Est(0)) {
-                return invalid("工数は0より大きくしてください");
-            }
             let a = &mut draft.added[index];
             match edit {
                 DraftEdit::Title(v) => a.title = v.trim().to_string(),
@@ -271,14 +263,7 @@ impl Core {
                 DraftEdit::Due(v) => a.due = *v,
                 DraftEdit::StartDate(v) => a.start_date = *v,
                 DraftEdit::StartType(v) => a.start_type = *v,
-                // 残りが予定と同じ間は、残りも追従する
-                DraftEdit::Est(v) => {
-                    if a.remain_min == a.est_min {
-                        a.remain_min = *v;
-                    }
-                    a.est_min = *v;
-                }
-                DraftEdit::Remain(v) => a.remain_min = *v,
+                DraftEdit::Est(v) => a.est_min = *v,
                 DraftEdit::Pinned(v) => a.pinned = *v,
                 DraftEdit::Held(v) => a.held = *v,
                 DraftEdit::Done(_) | DraftEdit::DoneDate(_) | DraftEdit::Revert => {}
@@ -312,7 +297,6 @@ impl Core {
             DraftEdit::StartDate(v) => keep(&mut c.start_date, *v, &t.start_date),
             DraftEdit::StartType(v) => keep(&mut c.start_type, *v, &t.start_type),
             DraftEdit::Est(v) => keep(&mut c.est_min, *v, &t.est_min),
-            DraftEdit::Remain(v) => keep(&mut c.remain_min, *v, &t.remain_min),
             DraftEdit::Pinned(v) => keep(&mut c.pinned, *v, &t.pinned),
             DraftEdit::Held(v) => keep(&mut c.held, *v, &t.held),
             DraftEdit::Done(v) => {
@@ -336,7 +320,7 @@ impl Core {
         if title.is_empty() {
             return invalid("タスク名を入力してください");
         }
-        if new.est_min <= 0 {
+        if new.est_min.is_some_and(|m| m <= 0) {
             return invalid("工数は0より大きくしてください");
         }
         let mut draft = self.get_draft()?;
@@ -349,8 +333,7 @@ impl Core {
             due: new.due,
             start_date: None,
             start_type: StartType::After,
-            est_min: new.est_min,
-            remain_min: new.est_min,
+            est_min: new.est_min.unwrap_or(0),
             pinned: false,
             held: false,
         });
@@ -377,7 +360,6 @@ impl Core {
                         start_date: c.start_date,
                         start_type: c.start_type,
                         est_min: c.est_min,
-                        remain_min: c.remain_min,
                         pinned: c.pinned,
                         ..Default::default()
                     },
@@ -418,7 +400,7 @@ impl Core {
                 let new = NewTask {
                     project_id: a.project_id,
                     title: a.title.clone(),
-                    est_min: a.est_min,
+                    est_min: (a.est_min > 0).then_some(a.est_min),
                     importance: a.importance,
                     due: a.due,
                 };
@@ -426,7 +408,6 @@ impl Core {
                 core.update_task(
                     id,
                     &TaskPatch {
-                        remain_min: Some(a.remain_min),
                         start_date: Some(a.start_date),
                         start_type: Some(a.start_type),
                         pinned: Some(a.pinned),

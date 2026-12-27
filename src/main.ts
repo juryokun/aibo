@@ -549,8 +549,8 @@ function save(field: Field) {
       return act(() =>
         call('update_project', { id, field: field.dataset.field ?? '', value }),
       );
-    case 'remain':
-      return act(() => call('set_remain', { id, value }));
+    case 'est':
+      return act(() => call('update_task', { id, field: 'est', value }));
     case 'total': {
       const target = totalTarget(field);
       return target

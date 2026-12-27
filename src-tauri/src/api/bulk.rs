@@ -1,7 +1,9 @@
 //! 一括編集画面。変更は aibo-core の下書きに持つ。
 
-use super::{date_of, done_range, frame, id_arg, merge, project_options, str_arg, text, Res};
-use aibo_core::format::{format_duration, parse_duration, Unit, DURATION_ERROR};
+use super::{
+    date_of, done_range, frame, id_arg, merge, project_options, show_estimate, str_arg, text, Res,
+};
+use aibo_core::format::{parse_duration, Unit, DURATION_ERROR};
 use aibo_core::{Core, DraftEdit, NewTask, StartType, Task};
 use chrono::{Duration, NaiveDate, NaiveDateTime};
 use serde_json::{json, Value};
@@ -109,7 +111,6 @@ fn view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
         "due" => candidates.sort_by_key(|t| t.due.unwrap_or(far)),
         "startDate" => candidates.sort_by_key(|t| t.start_date.unwrap_or(far)),
         "est" => candidates.sort_by_key(|t| -t.est_min),
-        "remain" => candidates.sort_by_key(|t| -t.remain_min),
         "pinned" => candidates.sort_by_key(|t| !t.pinned),
         "held" => candidates.sort_by_key(|t| !t.held),
         "doneDate" => candidates.sort_by_key(|t| std::cmp::Reverse(t.done_date)),
@@ -147,7 +148,6 @@ fn view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                         o.start_date != t.start_date || o.start_type != t.start_type,
                     ),
                     ("est", o.est_min != t.est_min),
-                    ("remain", o.remain_min != t.remain_min),
                     ("pinned", o.pinned != t.pinned),
                     ("held", o.held != t.held),
                     ("doneDate", o.done_date != t.done_date),
@@ -167,8 +167,7 @@ fn view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                 "due": date(t.due),
                 "startDate": date(t.start_date),
                 "startType": if t.start_type == StartType::On { "on" } else { "after" },
-                "est": format_duration(t.est_min),
-                "remain": format_duration(t.remain_min),
+                "est": show_estimate(t.est_min),
                 "pinned": t.pinned,
                 "held": t.held,
                 "doneDate": date(t.done_date),
@@ -208,8 +207,11 @@ fn edit_of(field: &str, value: &Value) -> Res<DraftEdit> {
         "" => Ok(None),
         s => date_of(s).map(Some),
     };
-    let minutes =
-        || parse_duration(string()?, Unit::Hours).ok_or_else(|| DURATION_ERROR.to_string());
+    // 空欄は未入力（0）
+    let minutes = || match string()?.trim() {
+        "" => Ok(0),
+        s => parse_duration(s, Unit::Hours).ok_or_else(|| DURATION_ERROR.to_string()),
+    };
     Ok(match field {
         "title" => DraftEdit::Title(string()?.to_string()),
         "projectId" => DraftEdit::Project(number()?),
@@ -222,7 +224,6 @@ fn edit_of(field: &str, value: &Value) -> Res<DraftEdit> {
             StartType::After
         }),
         "est" => DraftEdit::Est(minutes()?),
-        "remain" => DraftEdit::Remain(minutes()?),
         "pinned" => DraftEdit::Pinned(flag()?),
         "held" => DraftEdit::Held(flag()?),
         "done" => DraftEdit::Done(flag()?),
@@ -271,7 +272,8 @@ fn paste(core: &mut Core, args: &Value) -> Res<Value> {
         core.add_draft_task(&NewTask {
             project_id: project_id.unwrap_or(fallback),
             title: title.to_string(),
-            est_min: minutes.unwrap_or(120),
+            // 空欄は未入力、読めない値は既定の 2h
+            est_min: minutes.or_else(|| (!est.is_empty()).then_some(120)),
             importance: rank.unwrap_or(2),
             due: due_date,
         })
@@ -337,7 +339,7 @@ fn run(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> Res<Val
             let new = NewTask {
                 project_id: default_project(core, args)?,
                 title: str_arg(args, "title")?.to_string(),
-                est_min: 120,
+                est_min: Some(120),
                 importance: 2,
                 due: None,
             };
@@ -415,7 +417,9 @@ mod tests {
             json!([r["projectId"], r["due"], r["est"], r["importance"]])
         };
         assert_eq!(pick(0), json!([2, "2027-01-15", "3h", 3]));
-        assert_eq!(pick(1), json!([1, "", "2h", 2]));
+        assert_eq!(pick(1), json!([1, "", "", 2]));
+        run(&mut core, "bulk_paste", json!({"text": "空欄\tA"}));
+        assert_eq!(open(&mut core, Value::Null)["rows"][2]["est"], "");
         assert!(core.tasks().unwrap().is_empty());
     }
 

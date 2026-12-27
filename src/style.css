@@ -350,10 +350,7 @@ button.bad {
   padding-left: 4px;
   padding-right: 4px;
 }
-/* タスク一覧は、詳細を開いている間は実績の列を隠す */
-#layout:has(> aside:not([hidden])) table.tasklist :is(th, td):nth-child(6) {
-  display: none;
-}
+/* タスク一覧は、詳細を開いている間も全部の列を出し、余白だけ詰める */
 #layout:has(> aside:not([hidden])) table.tasklist :is(th, td) {
   padding-left: 4px;
   padding-right: 4px;
@@ -514,4 +511,19 @@ input[type='color'] {
 }
 .bulkbar form {
   margin: 0;
+}
+
+/* 今日やることの完了した行は、薄くして打ち消し線を引く（状態と「未完了に戻す」は薄くしない） */
+table.list tr.finished td:nth-child(-n + 6) {
+  opacity: 0.45;
+}
+table.list tr.finished td:first-child {
+  opacity: 1;
+}
+table.list tr.finished .link {
+  text-decoration: line-through;
+}
+.rank.done {
+  background: var(--ok);
+  color: var(--bg);
 }

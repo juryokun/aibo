@@ -50,7 +50,7 @@ impl F0 {
             .add_task(&NewTask {
                 project_id,
                 title: title.into(),
-                est_min: minutes,
+                est_min: Some(minutes),
                 importance: 2,
                 due: None,
             })
@@ -86,7 +86,7 @@ impl F0 {
     }
 
     fn remain(&self, id: i64) -> i64 {
-        self.core.task(id).unwrap().remain_min
+        self.core.task(id).unwrap().remain_min()
     }
 
     fn alloc(&self, id: i64) -> Vec<(NaiveDate, i64)> {
@@ -195,15 +195,8 @@ fn sch_04_exceptions() {
 #[test]
 fn sch_05_subtracts_logged_today() {
     let mut f = f0();
-    let t = f.task("T", 600);
+    let t = f.task("T", 720);
     f.log(t, today(), 120);
-    f.patch(
-        t,
-        TaskPatch {
-            remain_min: Some(600),
-            ..Default::default()
-        },
-    );
     assert_eq!(f.alloc(t), [(d(12, 23), 330), (d(12, 24), 270)]);
 }
 
@@ -407,13 +400,13 @@ fn tsk_01_and_02_add() {
     let id = f.task("調査", 120);
     let t = f.core.task(id).unwrap();
     assert_eq!(
-        (t.est_min, t.remain_min, t.project_id, t.importance),
+        (t.est_min, t.remain_min(), t.project_id, t.importance),
         (120, 120, f.a, 2)
     );
     let zero = NewTask {
         project_id: f.a,
         title: "x".into(),
-        est_min: 0,
+        est_min: Some(0),
         importance: 2,
         due: None,
     };
@@ -652,4 +645,57 @@ fn first_open_seeds_buffer_once() {
     for suffix in ["", "-wal", "-shm"] {
         let _ = std::fs::remove_file(format!("{}{suffix}", path.display()));
     }
+}
+
+#[test]
+fn tsk_08_blank_estimate() {
+    let mut f = f0();
+    let new = NewTask {
+        project_id: f.a,
+        title: "未定".into(),
+        est_min: None,
+        importance: 2,
+        due: Some(today()),
+    };
+    let t = f.core.add_task(&new).unwrap();
+    f.log(t, today(), 30);
+    assert!(f.alloc(t).is_empty());
+    let s = f.core.schedule(today()).unwrap();
+    assert_eq!(
+        s.due_status(&f.core.task(t).unwrap()),
+        DueStatus::NoEstimate
+    );
+}
+
+#[test]
+fn tim_14_over_estimate_then_delete() {
+    let mut f = f0();
+    let t = f.task("T", 60);
+    let e = f.log(t, today(), 90);
+    f.log(t, today(), 30);
+    assert_eq!(f.remain(t), 0);
+    f.core.delete_entry(e).unwrap();
+    assert_eq!(f.remain(t), 30);
+}
+
+#[test]
+fn tim_15_logged_today_stays_at_bottom() {
+    let mut f = f0();
+    let finished = f.task("予定分を記録", 60);
+    let done = f.task("完了", 240);
+    let held = f.task("保留", 240);
+    let open = f.task("未着手", 60);
+    for t in [finished, done, held] {
+        f.log(t, today(), 60);
+    }
+    f.core.complete_task(done, now()).unwrap();
+    f.core.hold_task(held, now()).unwrap();
+    let ids: Vec<i64> = f
+        .core
+        .today_list(today())
+        .unwrap()
+        .iter()
+        .map(|t| t.id)
+        .collect();
+    assert_eq!(ids, [open, finished, held, done]);
 }

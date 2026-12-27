@@ -78,9 +78,8 @@ export function detailPanel(d: Detail) {
   </div></div>
   <div class="card"><h2>工数と見込み</h2><div class="grid stat">
    <label>予定工数${durBox(d.est, `data-change="field" data-field="est" ${id} ${key('est')}`)}</label>
-   <label>残り工数${durBox(d.remain, `data-change="field" data-field="remain" ${id} ${key('remain')}`)}</label>
    <div class="sub">実績<b>${d.actual}</b>${d.adjust ? `うち手修正 ${d.adjust}` : ''}</div>
-   <div class="sub">予定との差（実績＋残り−予定）<b class="${d.over ? 'bad' : ''}">${d.gap}</b></div>
+   ${d.over ? `<div class="sub">予定超過<b class="bad">${d.over}</b></div>` : ''}
    <div class="sub">終了見込み<b>${d.end ?? '—'}</b>${status}</div></div>
    ${d.alloc ? `<p class="sub" style="margin-bottom:0">割当予定：${d.alloc.join(' ／ ')}</p>` : ''}</div>
   <div class="card"><h2>メモ・リンク ${d.webUrl ? `<button class="link" data-act="open_url" ${id}>🔗 開く</button>` : ''}</h2>

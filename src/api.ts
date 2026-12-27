@@ -83,7 +83,6 @@ interface Commands {
   release: [Id, null];
   delete_task: [Id, null];
   open_url: [Id, null];
-  set_remain: [Value, null];
   log_recurrence: [Id & { day: string }, null];
   add_entry: [
     Id & {

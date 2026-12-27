@@ -88,7 +88,7 @@ fn cli_01_add_defaults_to_buffer() {
     let env = Env::new("01");
     assert_eq!(env.ok(&["add", "調査"]), "追加: 調査（バッファ）\n");
     let task = env.only_task();
-    assert_eq!((task.est_min, task.remain_min), (30, 30));
+    assert_eq!((task.est_min, task.remain_min()), (30, 30));
     assert_eq!(env.project_name(task.project_id), "バッファ");
     assert!(env.core().timer().unwrap().is_none());
 }

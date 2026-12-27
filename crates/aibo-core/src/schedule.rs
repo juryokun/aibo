@@ -2,7 +2,7 @@
 
 use crate::calendar::Calendar;
 use crate::recurrence::{occurring, Recurrence};
-use crate::{Core, Result, StartType, Task};
+use crate::{Core, GroupKey, Result, StartType, Task};
 use chrono::NaiveDate;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
@@ -19,7 +19,9 @@ pub struct Plan {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DueStatus {
-    /// 残り0
+    /// 予定工数が未入力
+    NoEstimate,
+    /// 予定工数まで記録した
     Finished,
     NotComputable,
     NoDue,
@@ -44,7 +46,6 @@ pub struct Schedule {
     pub plans: HashMap<i64, Plan>,
     today: NaiveDate,
     calendar: Calendar,
-    spent: HashMap<i64, i64>,
 }
 
 /// 実施日の確保が必要か
@@ -54,7 +55,10 @@ fn must_start(t: &Task, today: NaiveDate, spent: i64) -> bool {
 
 impl Schedule {
     pub fn due_status(&self, t: &Task) -> DueStatus {
-        if t.remain_min <= 0 {
+        if t.est_min == 0 {
+            return DueStatus::NoEstimate;
+        }
+        if t.remain_min() <= 0 {
             return DueStatus::Finished;
         }
         let Some(end) = self.plans.get(&t.id).and_then(|p| p.end) else {
@@ -74,37 +78,30 @@ impl Schedule {
     }
 
     pub fn start_warning(&self, t: &Task) -> Option<StartWarning> {
-        let spent = self.spent.get(&t.id).copied().unwrap_or(0);
-        if !must_start(t, self.today, spent) || t.remain_min <= 0 {
+        let finished = t.est_min > 0 && t.remain_min() <= 0;
+        if !must_start(t, self.today, t.spent_min) || finished {
             return None;
         }
         let start = t.start_date?;
         if start < self.today {
             return Some(StartWarning::Missed);
         }
-        let fits = self
-            .plans
-            .get(&t.id)
-            .is_some_and(|p| p.alloc.contains_key(&start));
+        // 予定工数が未入力なら、入りきるかは判定しない
+        let fits = t.est_min == 0
+            || self
+                .plans
+                .get(&t.id)
+                .is_some_and(|p| p.alloc.contains_key(&start));
         (!fits).then_some(StartWarning::DoesNotFit)
     }
 
     /// 実施日が今日以前
     pub fn starts_today(&self, t: &Task) -> bool {
-        let spent = self.spent.get(&t.id).copied().unwrap_or(0);
-        must_start(t, self.today, spent) && t.start_date.is_some_and(|d| d <= self.today)
+        must_start(t, self.today, t.spent_min) && t.start_date.is_some_and(|d| d <= self.today)
     }
 }
 
 impl Core {
-    fn spent_by_task(&self) -> Result<HashMap<i64, i64>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT task_id, SUM(minutes) FROM entries WHERE task_id IS NOT NULL GROUP BY task_id",
-        )?;
-        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        Ok(rows.collect::<std::result::Result<_, _>>()?)
-    }
-
     /// 対象タスクをルール順に並べる
     pub fn ordered_tasks(&self, today: NaiveDate) -> Result<Vec<Task>> {
         self.order(self.tasks()?, today)
@@ -119,7 +116,6 @@ impl Core {
             .collect();
         let calendar = self.calendar()?;
         let urgent_days = self.settings()?.urgent_days;
-        let spent = self.spent_by_task()?;
         let positions: HashMap<i64, i64> = self
             .projects()?
             .into_iter()
@@ -137,7 +133,9 @@ impl Core {
                 count <= urgent_days
             })
         };
-        let started = |t: &Task| spent.get(&t.id).copied().unwrap_or(0) > 0;
+        let started = |t: &Task| t.spent_min > 0;
+        // 予定工数が未入力のものは後ろ
+        let size = |t: &Task| (t.est_min == 0, t.remain_min());
         let far = NaiveDate::MAX;
 
         let mut list: Vec<Task> = all
@@ -156,7 +154,7 @@ impl Core {
                         .get(&a.project_id)
                         .cmp(&positions.get(&b.project_id)),
                     "wip" => started(b).cmp(&started(a)),
-                    "small" => a.remain_min.cmp(&b.remain_min),
+                    "small" => size(a).cmp(&size(b)),
                     _ => Ordering::Equal,
                 })
                 .find(|o| *o != Ordering::Equal)
@@ -174,7 +172,6 @@ impl Core {
         let order = self.order(tasks, today)?;
         let calendar = self.calendar()?;
         let recurrences: Vec<Recurrence> = self.recurrences()?;
-        let spent = self.spent_by_task()?;
 
         let capacity = |date: NaiveDate| -> i64 {
             let fixed: i64 = occurring(&recurrences, &calendar, date)
@@ -194,7 +191,7 @@ impl Core {
         // 実施日の先取り
         let mut reserved: HashMap<i64, (NaiveDate, i64)> = HashMap::new();
         for t in &order {
-            if t.remain_min <= 0 || !must_start(t, today, spent.get(&t.id).copied().unwrap_or(0)) {
+            if t.remain_min() <= 0 || !must_start(t, today, t.spent_min) {
                 continue;
             }
             let Some(start) = t.start_date else { continue };
@@ -205,7 +202,7 @@ impl Core {
                 continue;
             }
             let minutes =
-                (capacity(date) - used.get(&date).copied().unwrap_or(0)).min(t.remain_min);
+                (capacity(date) - used.get(&date).copied().unwrap_or(0)).min(t.remain_min());
             if minutes > 0 {
                 *used.entry(date).or_default() += minutes;
                 reserved.insert(t.id, (date, minutes));
@@ -215,7 +212,7 @@ impl Core {
         let mut plans = HashMap::new();
         for t in &order {
             let mut plan = Plan::default();
-            let mut rest = t.remain_min;
+            let mut rest = t.remain_min();
             let from = [
                 Some(today),
                 t.start_date,
@@ -255,7 +252,6 @@ impl Core {
             plans,
             today,
             calendar,
-            spent,
         })
     }
 
@@ -276,6 +272,18 @@ impl Core {
             })
             .collect();
         list.sort_by_key(|t| !schedule.starts_today(t));
+
+        // 今日の実績があるタスクは、予定がなくなっても（完了・保留でも）一番下に残す
+        let mut kept = Vec::new();
+        for g in self.day_summary(today)? {
+            let GroupKey::Task(id) = g.key else { continue };
+            if g.total() > 0 && !list.iter().any(|t| t.id == id) {
+                kept.push(self.task(id)?);
+            }
+        }
+        // 残した行の中では、保留、完了の順に下へ
+        kept.sort_by_key(|t| (t.is_done(), t.is_held(today)));
+        list.extend(kept);
         Ok(list)
     }
 }

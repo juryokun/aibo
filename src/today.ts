@@ -1,13 +1,13 @@
 // 今日の画面
 import { button, durBox, esc, pname, titleLink } from './html';
 import { state } from './state';
-import type { Frame, TodayView } from './types';
+import type { Frame, TodayTask, TodayView } from './types';
 
 export function quickForm(v: Frame) {
   return `<div class="card quick"><form id="quick" class="row">
    <input class="t" name="title" placeholder="タスクを追加（Enterで登録）" required>
    <select name="projectId" aria-label="プロジェクト">${v.projects.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
-   <label>工数 ${durBox('2h', 'name="est" required')}</label>
+   <label>工数 ${durBox('2h', 'name="est"')}</label>
    <label>期限 <input type="date" name="due"></label>
    <label>重要度 <select name="importance"><option value="3">高</option><option value="2" selected>中</option><option value="1">低</option></select></label>
    <button class="btn primary">追加</button></form></div>`;
@@ -19,23 +19,34 @@ function warning(label: string, titles: string[]) {
     : '';
 }
 
+// 完了・保留のタスクは、今日の実績があるので残っている行
+function actionCells(t: TodayTask) {
+  const id = `data-id="${t.id}"`;
+  if (t.done)
+    return `<td><span class="ok">✓ 完了済み</span></td><td>${button('reopen', '未完了に戻す', id)}</td>`;
+  if (t.held)
+    return `<td><span class="warn">保留中</span></td><td>${button('release', '保留を解除', id)}</td>`;
+  return `<td>${t.running ? button('stop', '■ 停止', '', 'primary') : button('start_task', '▶ 開始', id)}</td>
+   <td>${button('complete', '✓ 完了', id)} ${button('hold', '保留', id)}</td>`;
+}
+
 function listCard(v: TodayView) {
   const rows = v.list
     .map(
       (
         t,
-      ) => `<tr data-row="${t.id}" class="${t.running ? 'running' : ''} ${state.detailId === t.id ? 'picked' : ''}">
-   <td><span class="rank">${t.rank ?? ''}</span></td>
+      ) => `<tr data-row="${t.id}" class="${t.running ? 'running' : ''} ${t.done ? 'finished' : ''} ${state.detailId === t.id ? 'picked' : ''}">
+   <td>${t.done ? '<span class="rank done" aria-label="完了">✓</span>' : `<span class="rank">${t.rank ?? ''}</span>`}</td>
    <td>${titleLink(t.id, t.title)}<div class="sub">期限 ${t.due ?? '—'}${t.startNote ? ` <span class="warn">${t.startNote}</span>` : ''}</div></td>
    <td>${pname(t.project)}</td><td class="num">${t.planned}</td>
-   <td class="num">${durBox(t.remain, `data-change="remain" data-id="${t.id}" aria-label="残り工数"`)}</td>
-   <td>${t.running ? button('stop', '■ 停止', '', 'primary') : button('start_task', '▶ 開始', `data-id="${t.id}"`)}</td>
-   <td>${button('complete', '✓ 完了', `data-id="${t.id}"`)} ${button('hold', '保留', `data-id="${t.id}"`)}</td></tr>`,
+   <td class="num">${durBox(t.est, `data-change="est" data-id="${t.id}" aria-label="予定工数"`)}</td>
+   <td class="num">${t.actual}</td>
+   ${actionCells(t)}</tr>`,
     )
     .join('');
   return `<div class="card"><h2>今日やること ${v.todayLabel}</h2><table class="list">
-   <tr><th>順</th><th>タスク</th><th>プロジェクト</th><th class="num">今日の予定</th><th class="num">残り</th><th>記録</th><th></th></tr>
-   ${rows || '<tr><td colspan="7" class="sub">今日の予定はありません</td></tr>'}</table></div>`;
+   <tr><th>順</th><th>タスク</th><th>プロジェクト</th><th class="num">今日の予定</th><th class="num">予定工数</th><th class="num">実績</th><th>記録</th><th></th></tr>
+   ${rows || '<tr><td colspan="8" class="sub">今日の予定はありません</td></tr>'}</table></div>`;
 }
 
 function recurrenceCard(v: TodayView) {

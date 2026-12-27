@@ -13,7 +13,6 @@ const OPEN_COLUMNS: Column[] = [
   ['due', '期限'],
   ['startDate', '日付'],
   ['est', '予定'],
-  ['remain', '残り'],
   ['pinned', '📌'],
   ['held', '保留'],
 ];
@@ -88,8 +87,6 @@ function cell(v: BulkView, t: BulkRow, field: string, label: string) {
     }
     case 'est':
       return durBox(t.est, attr);
-    case 'remain':
-      return durBox(t.remain, attr);
     default:
       return `<input class="btitle" value="${esc(t.title)}" ${attr}>`;
   }

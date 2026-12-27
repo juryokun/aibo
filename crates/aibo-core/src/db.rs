@@ -11,7 +11,7 @@ const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL DEFAULT '',
   color TEXT NOT NULL, position INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER NOT NULL REFERENCES projects,
-  title TEXT NOT NULL, est_min INTEGER NOT NULL, remain_min INTEGER NOT NULL,
+  title TEXT NOT NULL, est_min INTEGER NOT NULL,
   importance INTEGER NOT NULL DEFAULT 2,
   due TEXT, start_date TEXT, start_type TEXT NOT NULL DEFAULT 'after',
   pinned INTEGER NOT NULL DEFAULT 0, done_date TEXT,
@@ -34,6 +34,21 @@ CREATE TABLE IF NOT EXISTS timer(id INTEGER PRIMARY KEY CHECK(id=1), project_id 
 CREATE TABLE IF NOT EXISTS draft(id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL);
 ";
 
+/// 以前の版にあった残り工数の列を消す（残りは予定と実績から計算する）
+fn drop_remain_column(conn: &Connection) -> Result<()> {
+    let tx = rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
+    let found: i64 = tx.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('tasks') WHERE name = 'remain_min'",
+        [],
+        |r| r.get(0),
+    )?;
+    if found > 0 {
+        tx.execute_batch("ALTER TABLE tasks DROP COLUMN remain_min")?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 impl Core {
     /// ファイルを開く。新規なら初期データ（バッファ）も入れる。
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
@@ -53,6 +68,7 @@ impl Core {
     fn init(conn: Connection) -> Result<Self> {
         conn.pragma_update(None, "foreign_keys", true)?;
         conn.execute_batch(SCHEMA)?;
+        drop_remain_column(&conn)?;
         let rules = [
             ("pin", 1),
             ("urgent", 1),

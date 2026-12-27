@@ -148,17 +148,6 @@ impl Core {
         self.select_entries("date BETWEEN ?1 AND ?2", params![from, to])
     }
 
-    /// 残り工数を増減する（0未満にはしない）
-    fn shift_remain(&self, task_id: Option<i64>, delta: i64) -> Result<()> {
-        if let Some(id) = task_id {
-            self.conn.execute(
-                "UPDATE tasks SET remain_min = MAX(0, remain_min + ?1) WHERE id = ?2",
-                params![delta, id],
-            )?;
-        }
-        Ok(())
-    }
-
     fn insert_entry(&self, e: &Entry) -> Result<i64> {
         self.conn.execute(
             "INSERT INTO entries(date, project_id, task_id, recur_id, minutes, start_time, end_time, memo, is_adjust)
@@ -176,15 +165,6 @@ impl Core {
             ],
         )?;
         Ok(self.conn.last_insert_rowid())
-    }
-
-    /// 記録を足して、残り工数を減らす
-    fn record(&mut self, e: Entry) -> Result<i64> {
-        self.atomic(|core| {
-            let id = core.insert_entry(&e)?;
-            core.shift_remain(e.task_id, -e.minutes)?;
-            Ok(id)
-        })
     }
 
     /// タスク詳細の「記録を追加」
@@ -219,7 +199,7 @@ impl Core {
         if from.is_some_and(|f| f < 0) || to.is_some_and(|t| t >= DAY) {
             return invalid("日をまたぐ指定はできません");
         }
-        self.record(Entry {
+        self.insert_entry(&Entry {
             id: 0,
             date,
             project_id: task.project_id,
@@ -242,7 +222,7 @@ impl Core {
         {
             return invalid("すでに記録済みです");
         }
-        self.record(Entry {
+        self.insert_entry(&Entry {
             id: 0,
             date,
             project_id: r.project_id,
@@ -306,7 +286,6 @@ impl Core {
                     id
                 ],
             )?;
-            core.shift_remain(old.task_id, old.minutes - new.minutes)?;
             core.normalize_adjust(old.date)
         })
     }
@@ -316,7 +295,6 @@ impl Core {
         self.atomic(|core| {
             core.conn
                 .execute("DELETE FROM entries WHERE id = ?1", [id])?;
-            core.shift_remain(e.task_id, e.minutes)?;
             core.normalize_adjust(e.date)
         })
     }
@@ -380,12 +358,10 @@ impl Core {
             .into_iter()
             .filter(|e| e.is_adjust && e.key() == *key)
             .collect();
-        let change = adjust - old.iter().map(|e| e.minutes).sum::<i64>();
         let (task_id, memo) = match key {
             GroupKey::Task(id) => (Some(*id), String::new()),
             GroupKey::Other { memo, .. } => (None, memo.clone()),
         };
-        self.shift_remain(task_id, -change)?;
         for e in old {
             self.conn
                 .execute("DELETE FROM entries WHERE id = ?1", [e.id])?;
@@ -488,7 +464,7 @@ impl Core {
         let start = i64::from(t.started_at.hour() * 60 + t.started_at.minute());
         self.atomic(|core| {
             core.conn.execute("DELETE FROM timer", [])?;
-            let id = core.record(Entry {
+            let id = core.insert_entry(&Entry {
                 id: 0,
                 date: t.started_at.date(),
                 project_id: t.project_id,

@@ -29,7 +29,7 @@ fn setup() -> (Core, i64, i64, i64) {
     let new = NewTask {
         project_id: a,
         title: "T".into(),
-        est_min: 120,
+        est_min: Some(120),
         importance: 2,
         due: Some(d(12, 24)),
     };
@@ -80,7 +80,7 @@ fn draft_add_hold_complete_delete() {
     let added = NewTask {
         project_id: a,
         title: "新".into(),
-        est_min: 120,
+        est_min: Some(120),
         importance: 2,
         due: None,
     };
@@ -101,7 +101,7 @@ fn draft_add_hold_complete_delete() {
     assert!(core.timer().unwrap().is_none());
     assert_eq!(core.task(t).unwrap().done_date, Some(d(12, 22)));
     let new = core.tasks().unwrap().pop().unwrap();
-    assert_eq!((new.est_min, new.remain_min, new.held), (60, 60, true));
+    assert_eq!((new.est_min, new.remain_min(), new.held), (60, 60, true));
 
     core.edit_draft(&[(new.id, DraftEdit::Delete)]).unwrap();
     assert_eq!(core.tasks().unwrap().len(), 2);
