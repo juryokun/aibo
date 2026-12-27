@@ -1,10 +1,23 @@
 use crate::Result;
 use rusqlite::{params, Connection};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 pub struct Core {
     pub(crate) conn: Connection,
+}
+
+/// 既定の保存先。開発用のビルド（`cargo run`、`cargo build`）は本番と別のフォルダを使う
+pub fn default_database_path(home: impl AsRef<Path>) -> PathBuf {
+    let folder = if cfg!(debug_assertions) {
+        "aibo-dev"
+    } else {
+        "aibo"
+    };
+    home.as_ref()
+        .join("Library/Application Support")
+        .join(folder)
+        .join("aibo.db")
 }
 
 const SCHEMA: &str = "

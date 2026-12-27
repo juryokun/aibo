@@ -1,6 +1,6 @@
 mod api;
 
-use aibo_core::Core;
+use aibo_core::{default_database_path, Core};
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -20,8 +20,7 @@ fn database_path() -> PathBuf {
     if let Some(path) = std::env::var_os("AIBO_DB") {
         return path.into();
     }
-    PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
-        .join("Library/Application Support/aibo/aibo.db")
+    default_database_path(std::env::var_os("HOME").unwrap_or_default())
 }
 
 fn main() {

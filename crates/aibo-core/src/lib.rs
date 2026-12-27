@@ -14,7 +14,7 @@ mod settings;
 mod tasks;
 
 pub use calendar::{Calendar, DayException, DayType};
-pub use db::Core;
+pub use db::{default_database_path, Core};
 pub use draft::{Draft, DraftEdit, Preview};
 pub use entries::{Entry, EntryPatch, GroupKey, ManualEntry, Summary, Timer, TimerTarget};
 pub use projects::{Project, ProjectInput};

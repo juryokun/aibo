@@ -4,7 +4,7 @@
 - macOS のデスクトップアプリ（Tauri）とコマンド `aibo`
 - 【仮】業務ロジックは Rust の共通ライブラリ `aibo-core` に置き、アプリとコマンドの両方が使う
 - 画面は TypeScript + Vite（フレームワークなし、`src/`、出力は `dist/`）。画面は計算を持たず、Tauri のコマンド `call` 経由で `src-tauri/src/api.rs` を呼ぶ
-- 【仮】データは `~/Library/Application Support/aibo/aibo.db`（SQLite、WAL、busy_timeout 5秒）。環境変数 `AIBO_DB` で変更できる（テスト用）
+- 【仮】データは SQLite（WAL、busy_timeout 5秒）。本番（リリースビルド）は `~/Library/Application Support/aibo/aibo.db`、開発版（デバッグビルド。`pnpm start`、`cargo run`）は `~/Library/Application Support/aibo-dev/aibo.db`。環境変数 `AIBO_DB` があればそちらを使う
 - 【仮】現在日時は `aibo-core` に引数で渡す（テストで固定するため）
 - 外観は Gruvbox Dark 固定
 - 画面の上部（固定表示）: メニュー「今日・タスク・一括編集・見込み・工数・設定」と今日の日付、計測中のバー、エラーメッセージ。「サンプルに戻す」はモック専用で実装しない

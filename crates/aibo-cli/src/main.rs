@@ -214,7 +214,7 @@ fn database_path() -> Result<PathBuf, Failure> {
     }
     let home =
         std::env::var_os("HOME").ok_or_else(|| Failure::System("HOME がありません".into()))?;
-    Ok(PathBuf::from(home).join("Library/Application Support/aibo/aibo.db"))
+    Ok(aibo_core::default_database_path(home))
 }
 
 fn current_time() -> Result<NaiveDateTime, Failure> {
