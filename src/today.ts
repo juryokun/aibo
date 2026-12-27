@@ -1,0 +1,89 @@
+// 今日の画面
+import { button, durBox, esc, pname, titleLink } from './html';
+import { state } from './state';
+import type { Frame, TodayView } from './types';
+
+export function quickForm(v: Frame) {
+  return `<div class="card quick"><form id="quick" class="row">
+   <input class="t" name="title" placeholder="タスクを追加（Enterで登録）" required>
+   <select name="projectId" aria-label="プロジェクト">${v.projects.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+   <label>工数 ${durBox('2h', 'name="est" required')}</label>
+   <label>期限 <input type="date" name="due"></label>
+   <label>重要度 <select name="importance"><option value="3">高</option><option value="2" selected>中</option><option value="1">低</option></select></label>
+   <button class="btn primary">追加</button></form></div>`;
+}
+
+function warning(label: string, titles: string[]) {
+  return titles.length
+    ? `<div class="card"><span class="bad">⚠ ${label} ${titles.length}件：</span>${titles.map(esc).join('、')}</div>`
+    : '';
+}
+
+function listCard(v: TodayView) {
+  const rows = v.list
+    .map(
+      (
+        t,
+      ) => `<tr data-row="${t.id}" class="${t.running ? 'running' : ''} ${state.detailId === t.id ? 'picked' : ''}">
+   <td><span class="rank">${t.rank ?? ''}</span></td>
+   <td>${titleLink(t.id, t.title)}<div class="sub">期限 ${t.due ?? '—'}${t.startNote ? ` <span class="warn">${t.startNote}</span>` : ''}</div></td>
+   <td>${pname(t.project)}</td><td class="num">${t.planned}</td>
+   <td class="num">${durBox(t.remain, `data-change="remain" data-id="${t.id}" aria-label="残り工数"`)}</td>
+   <td>${t.running ? button('stop', '■ 停止', '', 'primary') : button('start_task', '▶ 開始', `data-id="${t.id}"`)}</td>
+   <td>${button('complete', '✓ 完了', `data-id="${t.id}"`)} ${button('hold', '保留', `data-id="${t.id}"`)}</td></tr>`,
+    )
+    .join('');
+  return `<div class="card"><h2>今日やること ${v.todayLabel}</h2><table class="list">
+   <tr><th>順</th><th>タスク</th><th>プロジェクト</th><th class="num">今日の予定</th><th class="num">残り</th><th>記録</th><th></th></tr>
+   ${rows || '<tr><td colspan="7" class="sub">今日の予定はありません</td></tr>'}</table></div>`;
+}
+
+function recurrenceCard(v: TodayView) {
+  if (!v.recurrences.length) return '';
+  const rows = v.recurrences
+    .map(
+      (r) => `<tr class="${r.running ? 'running' : ''}">
+   <td>${esc(r.name)}</td><td>${pname(r.project)}</td><td class="num">${r.planned}</td>
+   <td class="num">${r.actual ? `<span class="ok">${r.actual}</span>` : '<span class="sub">—</span>'}</td>
+   <td>${!v.isToday ? '' : r.running ? button('stop', '■ 停止') : button('start_recurrence', '▶ 開始', `data-id="${r.id}"`)}</td>
+   <td>${r.actual ? '<span class="ok">✓ 記録済み</span>' : button('log_recurrence', '✓ 予定通り', `data-id="${r.id}"`)}</td></tr>`,
+    )
+    .join('');
+  return `<div class="card"><h2>定例 ${v.dayLabel}</h2><table>
+   <tr><th>タスク</th><th>プロジェクト</th><th class="num">予定</th><th class="num">実績</th><th>記録</th><th></th></tr>${rows}</table></div>`;
+}
+
+function summaryCard(v: TodayView) {
+  const rows = v.summary
+    .map((g, i) => {
+      const records = g.records
+        .map((e) => {
+          const input = (field: string, value: string | null, label: string) =>
+            `<input type="time" value="${value ?? ''}" data-change="times" data-id="${e.id}" data-field="${field}" aria-label="${label}">`;
+          return `<div class="rec">${input('start', e.start, '開始')}<span class="sub">〜${e.nextDay ? '翌' : ''}</span>${input('end', e.end, '終了')}
+       ${button('delete_entry', '✕', `data-id="${e.id}" title="この記録を削除" aria-label="この記録を削除"`, 'x')}
+       ${e.overlaps ? '<span class="warn note">⚠ 時間が重複</span>' : ''}</div>`;
+        })
+        .join('');
+      const adjust = g.adjust
+        ? `<div><span class="warn">手修正 ${g.adjust}</span> <button class="link" data-act="reset_total" data-group="${i}">記録に戻す</button></div>`
+        : '';
+      return `<tr><td>${g.key.taskId ? titleLink(g.key.taskId, g.title) : esc(g.title)}</td><td>${pname(g.project)}</td><td>${records || '<span class="sub">—</span>'}</td>
+     <td>${durBox(g.total, `data-change="total" data-group="${i}" aria-label="工数"`)}${adjust}</td></tr>`;
+    })
+    .join('');
+  return `<div class="card"><div class="row" style="justify-content:space-between">
+   <h2>実績 ${v.total} / ${v.work} ${v.missing ? `<span class="sub">（未入力 ${v.missing}）</span>` : ''}</h2>
+   <input type="date" id="day" value="${v.day}" max="${v.today}" aria-label="実績の日付"></div>
+   <table class="daytable"><tr><th>タスク</th><th>プロジェクト</th><th>開始〜終了</th><th>工数</th></tr>
+   ${rows || '<tr><td colspan="4" class="sub">記録なし</td></tr>'}
+   ${rows ? `<tr><th>合計</th><th></th><th></th><th>${v.total}</th></tr>` : ''}</table></div>`;
+}
+
+export const todayScreen = (v: TodayView) =>
+  quickForm(v) +
+  warning('実施日の確認が必要', v.needStart) +
+  warning('期限に間に合わない見込み', v.late) +
+  listCard(v) +
+  recurrenceCard(v) +
+  summaryCard(v);
