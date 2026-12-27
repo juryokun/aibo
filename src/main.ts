@@ -678,7 +678,13 @@ document.addEventListener('submit', (ev) => {
   if (ev.target instanceof HTMLFormElement) void submit(ev.target);
 });
 
-document.addEventListener('pointerdown', () => (pointer = true), true);
+// セレクトはメニューが開くと pointerup が届かないので、押下中にしない（選んでも描き直されなくなる）
+document.addEventListener(
+  'pointerdown',
+  (ev) =>
+    (pointer = !(ev.target instanceof Element && ev.target.closest('select'))),
+  true,
+);
 for (const name of ['pointerup', 'pointercancel']) {
   document.addEventListener(
     name,
