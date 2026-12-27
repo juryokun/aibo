@@ -1,0 +1,156 @@
+//! プロジェクト（06-projects）
+
+use crate::{invalid, Core, Error, Result};
+use rusqlite::params;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Project {
+    pub id: i64,
+    pub name: String,
+    pub code: String,
+    pub color: String,
+    /// 小さいほど優先
+    pub position: i64,
+    pub active: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct ProjectInput {
+    pub name: String,
+    pub code: String,
+    pub color: String,
+}
+
+impl Core {
+    /// 優先順
+    pub fn projects(&self) -> Result<Vec<Project>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, code, color, position, active FROM projects ORDER BY position, id",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(Project {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                code: r.get(2)?,
+                color: r.get(3)?,
+                position: r.get(4)?,
+                active: r.get(5)?,
+            })
+        })?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
+    }
+
+    pub fn project(&self, id: i64) -> Result<Project> {
+        self.projects()?
+            .into_iter()
+            .find(|p| p.id == id)
+            .ok_or(Error::NotFound)
+    }
+
+    /// id がなければ末尾に追加する
+    pub fn save_project(&mut self, id: Option<i64>, input: &ProjectInput) -> Result<i64> {
+        let name = input.name.trim();
+        if name.is_empty() {
+            return invalid("名称を入力してください");
+        }
+        let color = &input.color;
+        if color.len() != 7
+            || !color.starts_with('#')
+            || !color[1..].bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return invalid("色は #rrggbb の形にしてください");
+        }
+        match id {
+            Some(id) => {
+                let changed = self.conn.execute(
+                    "UPDATE projects SET name=?1, code=?2, color=?3 WHERE id=?4",
+                    params![name, input.code, color, id],
+                )?;
+                if changed == 0 {
+                    return Err(Error::NotFound);
+                }
+                Ok(id)
+            }
+            None => {
+                self.conn.execute(
+                    "INSERT INTO projects(name, code, color, position)
+                     VALUES (?1, ?2, ?3, (SELECT COALESCE(MAX(position), 0) + 1 FROM projects))",
+                    params![name, input.code, color],
+                )?;
+                Ok(self.conn.last_insert_rowid())
+            }
+        }
+    }
+
+    /// ひとつ上の使用中プロジェクトと入れ替える
+    pub fn move_project_up(&mut self, id: i64) -> Result<()> {
+        let target = self.project(id)?;
+        let Some(above) = self
+            .projects()?
+            .into_iter()
+            .take_while(|p| p.id != id)
+            .filter(|p| p.active)
+            .last()
+        else {
+            return Ok(());
+        };
+        self.atomic(|core| {
+            for (project, position) in [(target.id, above.position), (above.id, target.position)] {
+                core.conn.execute(
+                    "UPDATE projects SET position=?1 WHERE id=?2",
+                    params![position, project],
+                )?;
+            }
+            Ok(())
+        })
+    }
+
+    pub fn archive_project(&mut self, id: i64) -> Result<()> {
+        self.project(id)?;
+        let count =
+            |sql: &str| -> Result<i64> { Ok(self.conn.query_row(sql, [id], |r| r.get(0))?) };
+        // 一括編集の下書きを反映した状態で数える
+        let tasks = self
+            .draft_tasks(chrono::NaiveDate::default())?
+            .iter()
+            .filter(|t| t.project_id == id && !t.is_done())
+            .count() as i64;
+        let recurrences = count("SELECT COUNT(*) FROM recurrences WHERE project_id=?1")?;
+        let timer = count("SELECT COUNT(*) FROM timer WHERE project_id=?1")?;
+        if tasks + recurrences + timer > 0 {
+            let reasons: Vec<String> = [
+                (tasks > 0).then(|| format!("未完了タスク {tasks}件")),
+                (recurrences > 0).then(|| format!("定例 {recurrences}件")),
+                (timer > 0).then(|| "計測中のタイマー".to_string()),
+            ]
+            .into_iter()
+            .flatten()
+            .collect();
+            return invalid(format!(
+                "アーカイブできません：{}があります。完了するか、別のプロジェクトに移してください",
+                reasons.join("、")
+            ));
+        }
+        if self
+            .projects()?
+            .iter()
+            .filter(|p| p.active && p.id != id)
+            .count()
+            == 0
+        {
+            return invalid("使用中のプロジェクトが1件は必要です");
+        }
+        if self.settings()?.buffer_project_id == Some(id) {
+            return invalid("バッファのプロジェクトはアーカイブできません");
+        }
+        self.conn
+            .execute("UPDATE projects SET active=0 WHERE id=?1", [id])?;
+        Ok(())
+    }
+
+    pub fn restore_project(&mut self, id: i64) -> Result<()> {
+        self.conn
+            .execute("UPDATE projects SET active=1 WHERE id=?1", [id])?;
+        Ok(())
+    }
+}
