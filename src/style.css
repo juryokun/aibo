@@ -33,8 +33,10 @@ header {
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
-header b {
-  font-size: 18px;
+.brand {
+  width: 32px;
+  height: 32px;
+  margin: -4px 0;
 }
 nav button {
   border: 0;

@@ -10,7 +10,7 @@
     "format": "prettier --write \"src/**/*.{ts,css,html}\" \"*.{js,ts,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,css,html}\" \"*.{js,ts,json}\"",
     "check": "tsc && eslint . && pnpm format:check",
-    "start": "vite build && cargo run --offline -p aibo-app"
+    "start": "vite build && cargo run --offline -p aibo-app --no-default-features"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0"
