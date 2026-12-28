@@ -113,7 +113,7 @@ function operationBar(v: BulkView) {
   if (op === 'importance')
     input = `<select name="value" aria-label="重要度">${options(IMPORTANCE, 2)}</select>`;
   const projects = v.allProjects.filter((p) => p.active);
-  return `<div class="row bulkbar" ${state.bulk.picked.size ? '' : 'hidden'}><b>${state.bulk.picked.size}件選択</b>
+  return `<div class="row bulkbar" ${state.bulk.picked.size ? '' : 'hidden'}><b>${state.bulk.picked.size}件選択</b>${button('bulk_unpick', '選択を解除', '', 'link')}
    <form id="bulkProject" class="group"><span class="sub">プロジェクト</span><select name="value" aria-label="プロジェクト">${options(
      projects.map((p) => [p.id, p.name]),
      0,

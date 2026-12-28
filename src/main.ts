@@ -321,6 +321,10 @@ async function onBulkButton(name: string, source: HTMLElement) {
     return load();
   }
   bulk.note = '';
+  if (name === 'bulk_unpick') {
+    bulk.picked.clear();
+    return render();
+  }
   if (name === 'bulk_apply' || name === 'bulk_discard') {
     await act(() => call(name, {}));
     reorder();
