@@ -30,6 +30,15 @@ function actionCells(t: TodayTask) {
    <td>${button('complete', '✓ 完了', id)} ${button('hold', '保留', id)}</td>`;
 }
 
+// 使用中のプロジェクトから選ぶ。アーカイブ済みは現在値のときだけ残す
+function projectSelect(v: TodayView, t: TodayTask) {
+  const current = { id: t.projectId, name: t.project.name };
+  const options = v.projects.some((p) => p.id === t.projectId)
+    ? v.projects
+    : [...v.projects, current];
+  return `<span class="dot" style="background:${esc(t.project.color)}"></span><select data-change="field" data-field="projectId" data-id="${t.id}" data-k="project${t.id}" aria-label="プロジェクト">${options.map((p) => `<option value="${p.id}" ${p.id === t.projectId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+}
+
 function listCard(v: TodayView) {
   const rows = v.list
     .map(
@@ -38,7 +47,7 @@ function listCard(v: TodayView) {
       ) => `<tr data-row="${t.id}" class="${t.running ? 'running' : ''} ${t.done ? 'finished' : ''} ${state.detailId === t.id ? 'picked' : ''}">
    <td>${t.done ? '<span class="rank done" aria-label="完了">✓</span>' : `<span class="rank">${t.rank ?? ''}</span>`}</td>
    <td>${titleLink(t.id, t.title)}<div class="sub">期限 ${t.due ?? '—'}${t.startNote ? ` <span class="warn">${t.startNote}</span>` : ''}</div></td>
-   <td>${pname(t.project)}</td><td class="num">${t.planned}</td>
+   <td class="nowrap">${projectSelect(v, t)}</td><td class="num">${t.planned}</td>
    <td class="num">${durBox(t.est, `data-change="est" data-id="${t.id}" data-k="est${t.id}" aria-label="予定工数"`)}</td>
    <td class="num">${t.actual}</td>
    ${actionCells(t)}</tr>`,
@@ -72,8 +81,7 @@ function summaryCard(v: TodayView) {
           const input = (field: string, value: string | null, label: string) =>
             `<input type="time" value="${value ?? ''}" data-change="times" data-id="${e.id}" data-field="${field}" data-k="today-${field}${e.id}" aria-label="${label}">`;
           return `<div class="rec">${input('start', e.start, '開始')}<span class="sub">〜${e.nextDay ? '翌' : ''}</span>${input('end', e.end, '終了')}
-       ${button('delete_entry', '✕', `data-id="${e.id}" title="この記録を削除" aria-label="この記録を削除"`, 'x')}
-       ${e.overlaps ? '<span class="warn note">⚠ 時間が重複</span>' : ''}</div>`;
+       ${button('delete_entry', '✕', `data-id="${e.id}" title="この記録を削除" aria-label="この記録を削除"`, 'x')}</div>`;
         })
         .join('');
       const adjust = g.adjust

@@ -120,7 +120,6 @@ fn summary_json(core: &Core, projects: &[Project], g: &Summary) -> Res<Value> {
                 "start": e.start.map(hhmm),
                 "end": e.end.map(hhmm),
                 "nextDay": e.crosses_midnight(),
-                "overlaps": core.overlaps(e.id).map_err(text)?,
             }))
         })
         .collect::<Res<Vec<_>>>()?;
@@ -184,7 +183,6 @@ fn task_days(core: &Core, id: i64) -> Res<Vec<Value>> {
                     "nextDay": e.crosses_midnight(),
                     "duration": format_duration(e.minutes),
                     "memo": e.memo,
-                    "overlaps": core.overlaps(e.id).map_err(text)?,
                 }))
             })
             .collect::<Res<Vec<_>>>()?;
@@ -616,7 +614,6 @@ fn breakdown(core: &Core, projects: &[Project], date: NaiveDate, project_id: i64
                 "start": e.start.map(hhmm),
                 "end": e.end.map(hhmm),
                 "nextDay": e.crosses_midnight(),
-                "overlaps": core.overlaps(e.id).map_err(text)?,
                 "duration": format_duration(e.minutes),
                 "content": content,
             }))
@@ -731,6 +728,7 @@ fn today_view(core: &Core, day: NaiveDate, now: NaiveDateTime) -> Res<Value> {
                 "rank": rank.iter().position(|x| x.id == t.id).map(|i| i + 1),
                 "title": t.title,
                 "project": project_json(&projects, t.project_id),
+                "projectId": t.project_id,
                 "due": t.due.map(label_date),
                 "startNote": starts.then(|| if t.start_date == Some(today) { "本日実施" } else { "実施日超過" }),
                 "planned": format_duration(
@@ -1045,6 +1043,19 @@ mod tests {
         };
         assert_eq!(edit(&mut core, "1h"), "1h");
         assert_eq!(edit(&mut core, ""), "");
+    }
+
+    #[test]
+    fn change_project_from_today_list() {
+        let mut core = core();
+        run(&mut core, "add_project", json!({}));
+        let due = json!({"projectId": 1, "title": "調査", "est": "1h", "importance": 2, "due": "2026-12-23"});
+        run(&mut core, "add_task", due);
+        let b = run(&mut core, "today", json!({}))["projects"][1]["id"].clone();
+        let args = json!({"id": 1, "field": "projectId", "value": b.to_string()});
+        run(&mut core, "update_task", args);
+        let view = run(&mut core, "today", json!({}));
+        assert_eq!(view["list"][0]["projectId"], b);
     }
 
     #[test]

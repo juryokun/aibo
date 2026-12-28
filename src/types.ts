@@ -42,7 +42,6 @@ export interface EntryTimes {
   start: string | null;
   end: string | null;
   nextDay: boolean;
-  overlaps: boolean;
 }
 
 export interface TodayTask {
@@ -50,6 +49,7 @@ export interface TodayTask {
   rank: number | null;
   title: string;
   project: Project;
+  projectId: number;
   due: string | null;
   startNote: string | null;
   planned: string;
