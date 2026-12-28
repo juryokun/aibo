@@ -282,11 +282,10 @@ const label=e=>task(e.task)?.title||e.memo||'（タスク外）';
 function entryTable(rows,withDate){
   rows=rows.filter(e=>!e.adj);
   rows=[...rows].sort((a,b)=>(withDate?b.date.localeCompare(a.date):0)||(a.from||'99').localeCompare(b.from||'99'));
-  const overlap=e=>e.from&&e.to&&S.entries.some(x=>x!==e&&x.date===e.date&&x.from&&x.to&&e.from<x.to&&x.from<e.to);
   const time=(e,f)=>`<input type="time" value="${e[f]||''}" data-e="${e.id}" data-f="${f}">`;
   return `<table><tr>${withDate?'<th>日付</th>':''}<th>開始</th><th>終了</th><th>工数</th>${withDate?'':'<th>プロジェクト</th>'}<th>内容</th><th></th></tr>
   ${rows.map(e=>`<tr>${withDate?`<td>${md(e.date)}</td>`:''}<td>${time(e,'from')}</td><td>${time(e,'to')}</td><td>${durBox(durText(e.h),`data-e="${e.id}" data-f="min" aria-label="工数"`)}</td>
-  ${withDate?'':`<td>${pname(proj(e.p))}</td>`}<td>${esc(withDate?e.memo:label(e))}${overlap(e)?' <span class="warn">⚠ 時間が重複</span>':''}</td><td><button class="btn" data-act="delE" data-id="${e.id}">削除</button></td></tr>`).join('')||'<tr><td colspan="7" class="sub">記録なし</td></tr>'}</table>`;
+  ${withDate?'':`<td>${pname(proj(e.p))}</td>`}<td>${esc(withDate?e.memo:label(e))}</td><td><button class="btn" data-act="delE" data-id="${e.id}">削除</button></td></tr>`).join('')||'<tr><td colspan="7" class="sub">記録なし</td></tr>'}</table>`;
 }
 /* 日次サマリ: タスクごと（タスク外はプロジェクトと内容ごと）の合計。
    手で直した差分は adj:true の記録として持ち、その後の計測・手入力はその上に積み上がる */
@@ -315,15 +314,13 @@ function normalizeAdj(){
 /* 今日の画面用: サマリと記録の明細を1つの表にまとめる */
 function dayTable(d){
   const list=dayGroups(d), total=list.reduce((a,x)=>a+x.rec+x.adj,0);
-  const overlap=e=>e.from&&e.to&&S.entries.some(x=>x!==e&&x.date===e.date&&x.from&&x.to&&e.from<x.to&&x.from<e.to);
   const time=(e,f,l)=>`<input type="time" value="${e[f]||''}" data-e="${e.id}" data-f="${f}" aria-label="${l}">`;
   return `<table class="daytable"><tr><th>タスク</th><th>プロジェクト</th><th>開始〜終了</th><th>工数</th></tr>
   ${list.map(x=>{const t=task(x.e.task), attr=`data-sd="${d}" data-sk="${esc(x.k)}"`, fixed=Math.abs(x.adj)>=1/120;
    const recs=S.entries.filter(e=>e.date===d&&!e.adj&&sumKey(e)===x.k).sort((a,b)=>(a.from||'99').localeCompare(b.from||'99'));
    return `<tr><td>${t?titleLink(t):esc(x.e.memo||'（内容なし）')}</td><td>${pname(proj(x.e.p))}</td>
    <td>${recs.map(e=>`<div class="rec">${time(e,'from','開始')}<span class="sub">〜</span>${time(e,'to','終了')}
-     <button class="btn x" data-act="delE" data-id="${e.id}" title="この記録を削除" aria-label="この記録を削除">✕</button>
-     ${overlap(e)?'<span class="warn note">⚠ 時間が重複</span>':''}</div>`).join('')||'<span class="sub">—</span>'}</td>
+     <button class="btn x" data-act="delE" data-id="${e.id}" title="この記録を削除" aria-label="この記録を削除">✕</button></div>`).join('')||'<span class="sub">—</span>'}</td>
    <td>${durBox(durText(x.rec+x.adj),`${attr} aria-label="工数"`)}
      ${fixed?`<div><span class="warn">手修正 ${x.adj>0?'+':'-'}${durText(Math.abs(x.adj))}</span> <button class="link" data-act="sumReset" ${attr}>記録に戻す</button></div>`:''}</td></tr>`}).join('')||'<tr><td colspan="4" class="sub">記録なし</td></tr>'}
   ${list.length?`<tr><th>合計</th><th></th><th></th><th>${fmt(total)}</th></tr>`:''}</table>`;
@@ -342,7 +339,6 @@ function summaryTable(d,pid){
 /* 詳細パネル用: 日付ごとに合計（直し方は日次サマリと同じ）と、その日の記録を並べて表示する */
 function taskDays(t){
   const days=[...new Set(S.entries.filter(e=>e.task===t.id).map(e=>e.date))].sort().reverse();
-  const overlap=e=>e.from&&e.to&&S.entries.some(x=>x!==e&&x.date===e.date&&x.from&&x.to&&e.from<x.to&&x.from<e.to);
   const time=(e,f,l)=>`<input type="time" value="${e[f]||''}" data-e="${e.id}" data-f="${f}" aria-label="${l}">`;
   return days.map(d=>{
     const x=dayGroups(d).find(g=>g.k==='t'+t.id), attr=`data-sd="${d}" data-sk="t${t.id}"`, fixed=Math.abs(x.adj)>=1/120;
@@ -353,7 +349,7 @@ function taskDays(t){
     ${list.map(e=>`<div class="rec">${time(e,'from','開始')}<span class="sub">〜</span>${time(e,'to','終了')}
       ${durBox(durText(e.h),`data-e="${e.id}" data-f="min" aria-label="工数"`)}
       <button class="btn x" data-act="delE" data-id="${e.id}" title="この記録を削除" aria-label="この記録を削除">✕</button>
-      ${e.memo||overlap(e)?`<span class="sub note">${esc(e.memo)}${overlap(e)?' <span class="warn">⚠ 時間が重複</span>':''}</span>`:''}</div>`).join('')}</div>`;
+      ${e.memo?`<span class="sub note">${esc(e.memo)}</span>`:''}</div>`).join('')}</div>`;
   }).join('')||'<p class="sub">記録なし</p>';
 }
 const target=v=>{const[k,id]=v.split(':');return k==='t'?{task:+id,p:task(+id).p}:{task:null,p:id}};

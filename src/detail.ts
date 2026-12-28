@@ -37,7 +37,7 @@ export function detailPanel(d: Detail) {
         return `<div class="rec">${time('start', e.start, '開始')}<span class="sub">〜${e.nextDay ? '翌' : ''}</span>${time('end', e.end, '終了')}
        ${durBox(e.duration, `data-change="minutes" data-id="${e.id}" ${key('min' + e.id)} aria-label="工数"`)}
        ${button('delete_entry', '✕', `data-id="${e.id}" title="この記録を削除" aria-label="この記録を削除"`, 'x')}
-       ${e.memo || e.overlaps ? `<span class="sub note">${esc(e.memo)}${e.overlaps ? ' <span class="warn">⚠ 時間が重複</span>' : ''}</span>` : ''}</div>`;
+       ${e.memo ? `<span class="sub note">${esc(e.memo)}</span>` : ''}</div>`;
       })
       .join('')}</div>`,
       )

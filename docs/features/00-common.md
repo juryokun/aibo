@@ -27,7 +27,7 @@ raycast/            Script Command
 |---|---|
 | タスク | add_task, update_task, complete_task, reopen_task, hold_task, release_task, delete_task |
 | 計画 | ordered_tasks, schedule（タスクごとの日別の分、見込み日、状態）, today_list |
-| 実績 | start_timer, stop_timer, discard_timer, set_timer_start, add_manual_entry, update_entry, delete_entry, overlaps, set_day_total, reset_day_total, day_summary, month_report |
+| 実績 | start_timer, stop_timer, discard_timer, set_timer_start, add_manual_entry, update_entry, delete_entry, set_day_total, reset_day_total, day_summary, month_report |
 | 定例 | save_recurrence, delete_recurrence, recurrences_on, log_recurrence, recurrence_actual |
 | 暦 | work_minutes(date), set_exceptions(from, to, type, minutes), set_exception_type, set_exception_minutes, delete_exception |
 | プロジェクト | save_project, move_project_up, archive_project, restore_project, delete_project |

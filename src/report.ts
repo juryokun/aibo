@@ -46,7 +46,7 @@ function breakdownCard(s: Breakdown) {
         `<input type="time" value="${value ?? ''}" data-change="times" data-id="${e.id}" data-field="${field}" data-k="report-${field}${e.id}" aria-label="${label}">`;
       return `<tr><td>${time('start', e.start, '開始')}</td><td>${e.nextDay ? '<span class="sub">翌</span>' : ''}${time('end', e.end, '終了')}</td>
      <td>${durBox(e.duration, `data-change="minutes" data-id="${e.id}" data-k="report-min${e.id}" aria-label="工数"`)}</td>
-     <td>${pname(s.project)}</td><td>${esc(e.content)}${e.overlaps ? ' <span class="warn">⚠ 時間が重複</span>' : ''}</td>
+     <td>${pname(s.project)}</td><td>${esc(e.content)}</td>
      <td>${button('delete_entry', '削除', `data-id="${e.id}"`)}</td></tr>`;
     })
     .join('');

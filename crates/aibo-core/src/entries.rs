@@ -299,20 +299,6 @@ impl Core {
         })
     }
 
-    /// 同じ日の他の記録と時間帯が重なるか
-    pub fn overlaps(&self, id: i64) -> Result<bool> {
-        let e = self.entry(id)?;
-        let Some(start) = e.start else {
-            return Ok(false);
-        };
-        Ok(self.entries_on(e.date)?.iter().any(|x| {
-            x.id != id
-                && !x.is_adjust
-                && x.start
-                    .is_some_and(|s| start < s + x.minutes && s < start + e.minutes)
-        }))
-    }
-
     /// 日次サマリ
     pub fn day_summary(&self, date: NaiveDate) -> Result<Vec<Summary>> {
         let mut groups: Vec<Summary> = Vec::new();
