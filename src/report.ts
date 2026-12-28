@@ -35,7 +35,7 @@ function breakdownCard(s: Breakdown) {
         i,
       ) => `<tr><td>${g.key.taskId ? titleLink(g.key.taskId, g.title) : `${esc(g.title)} <span class="sub">タスク外</span>`}</td>
      <td>${esc(g.ticket)}</td>
-     <td>${durBox(g.total, `data-change="total" data-cell="${i}" aria-label="工数"`)}</td>
+     <td>${durBox(g.total, `data-change="total" data-cell="${i}" data-k="report-total${i}" aria-label="工数"`)}</td>
      <td class="sub">記録 ${g.count}件 ${g.recorded}${g.adjust ? ` <span class="warn">手修正 ${g.adjust}</span>` : ''}</td>
      <td>${g.adjust ? button('reset_total', '記録に戻す', `data-cell="${i}"`) : ''}</td></tr>`,
     )
@@ -43,9 +43,9 @@ function breakdownCard(s: Breakdown) {
   const records = s.records
     .map((e) => {
       const time = (field: string, value: string | null, label: string) =>
-        `<input type="time" value="${value ?? ''}" data-change="times" data-id="${e.id}" data-field="${field}" data-k="${field}${e.id}" aria-label="${label}">`;
+        `<input type="time" value="${value ?? ''}" data-change="times" data-id="${e.id}" data-field="${field}" data-k="report-${field}${e.id}" aria-label="${label}">`;
       return `<tr><td>${time('start', e.start, '開始')}</td><td>${e.nextDay ? '<span class="sub">翌</span>' : ''}${time('end', e.end, '終了')}</td>
-     <td>${durBox(e.duration, `data-change="minutes" data-id="${e.id}" aria-label="工数"`)}</td>
+     <td>${durBox(e.duration, `data-change="minutes" data-id="${e.id}" data-k="report-min${e.id}" aria-label="工数"`)}</td>
      <td>${pname(s.project)}</td><td>${esc(e.content)}${e.overlaps ? ' <span class="warn">⚠ 時間が重複</span>' : ''}</td>
      <td>${button('delete_entry', '削除', `data-id="${e.id}"`)}</td></tr>`;
     })

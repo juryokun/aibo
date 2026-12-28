@@ -109,6 +109,11 @@ function keepInputs() {
     active.name
   )
     focus = `#${active.form.id} [name="${active.name}"]`;
+  // 日付や数値の欄はカーソル位置を持たない（null になる）
+  const caret =
+    active instanceof HTMLInputElement
+      ? ([active.selectionStart, active.selectionEnd] as const)
+      : null;
   return () => {
     for (const { id, values } of forms) {
       for (const [name, value] of values) {
@@ -116,7 +121,12 @@ function keepInputs() {
         if (isField(field) && typeof value === 'string') field.value = value;
       }
     }
-    if (focus) document.querySelector<HTMLElement>(focus)?.focus();
+    const target = focus ? document.querySelector<HTMLElement>(focus) : null;
+    target?.focus();
+    if (target instanceof HTMLInputElement && caret) {
+      const [start, end] = caret;
+      if (start !== null && end !== null) target.setSelectionRange(start, end);
+    }
   };
 }
 
