@@ -120,9 +120,10 @@ fn view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
     let entries = core
         .entries_between(first.unwrap_or(today), last.unwrap_or(today))
         .map_err(text)?;
-    let archived: Vec<Value> = projects
+    let archived: Vec<Value> = core
+        .listed_archived_projects(today)
+        .map_err(text)?
         .iter()
-        .filter(|p| !p.active)
         .map(|p| {
             let mut value = row(p);
             let actual: i64 = entries
@@ -316,7 +317,9 @@ fn run(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> Res<Val
             core.save_project(Some(project.id), &input).map_err(text)?;
         }
         "move_project_up" => core.move_project_up(id_arg(args, "id")?).map_err(text)?,
-        "archive_project" => core.archive_project(id_arg(args, "id")?).map_err(text)?,
+        "archive_project" => core
+            .archive_project(id_arg(args, "id")?, now.date())
+            .map_err(text)?,
         "restore_project" => core.restore_project(id_arg(args, "id")?).map_err(text)?,
         "delete_project" => core.delete_project(id_arg(args, "id")?).map_err(text)?,
         _ => return Err(format!("不明な操作です: {name}")),

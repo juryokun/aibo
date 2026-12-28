@@ -53,7 +53,8 @@ raycast/            Script Command
 
 ```sql
 CREATE TABLE projects(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL DEFAULT '',
-  color TEXT NOT NULL, position INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1);
+  color TEXT NOT NULL, position INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1,
+  archived_date TEXT);                             -- アーカイブした日。使用中なら NULL
 CREATE TABLE tasks(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects,
   title TEXT NOT NULL, est_min INTEGER NOT NULL, remain_min INTEGER NOT NULL,
   importance INTEGER NOT NULL DEFAULT 2,          -- 3高 2中 1低

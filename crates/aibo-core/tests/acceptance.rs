@@ -617,18 +617,71 @@ fn cal_02_to_05_types() {
 fn prj_01_to_04_archive() {
     let mut f = f0();
     let t = f.task_in(f.b, "T", 60);
-    let message = f.core.archive_project(f.b).unwrap_err().to_string();
+    let message = f
+        .core
+        .archive_project(f.b, today())
+        .unwrap_err()
+        .to_string();
     assert!(message.contains("未完了タスク 1件"), "{message}");
 
     f.log(t, today(), 30);
     f.core.complete_task(t, now()).unwrap();
-    f.core.archive_project(f.b).unwrap();
+    f.core.archive_project(f.b, today()).unwrap();
     assert!(!f.core.project(f.b).unwrap().active);
     let report = f.core.month_report(2026, 12, today()).unwrap();
     assert!(report.rows.iter().any(|r| r.project.id == f.b));
-    assert!(f.core.archive_project(f.a).is_err());
+    assert!(f.core.archive_project(f.a, today()).is_err());
     f.core.restore_project(f.b).unwrap();
     assert!(f.core.project(f.b).unwrap().active);
+}
+
+/// B に実績を入れて完了し、アーカイブする
+fn archived_b(logged: Option<NaiveDate>, archived: NaiveDate) -> F0 {
+    let mut f = f0();
+    if let Some(date) = logged {
+        let t = f.task_in(f.b, "T", 60);
+        f.log(t, date, 30);
+        f.core.complete_task(t, now()).unwrap();
+    }
+    f.core.archive_project(f.b, archived).unwrap();
+    f
+}
+
+fn listed(f: &F0) -> bool {
+    let archived = f.core.listed_archived_projects(today()).unwrap();
+    archived.iter().any(|p| p.id == f.b)
+}
+
+fn y2026(month: u32, day: u32) -> NaiveDate {
+    NaiveDate::from_ymd_opt(2026, month, day).unwrap()
+}
+
+#[test]
+fn prj_06_past_project_is_not_listed() {
+    // ちょうど1か月前のアーカイブ、実績はちょうど6か月前より1日古い
+    let f = archived_b(Some(y2026(6, 22)), y2026(11, 23));
+    assert!(!listed(&f));
+    // データは残る
+    assert!(!f.core.project(f.b).unwrap().active);
+    assert!(!listed(&archived_b(None, y2026(11, 23))));
+}
+
+#[test]
+fn prj_07_recently_archived_or_used_is_listed() {
+    // アーカイブから1か月たっていない
+    assert!(listed(&archived_b(None, y2026(11, 24))));
+    // ちょうど6か月前の実績がある
+    assert!(listed(&archived_b(Some(y2026(6, 23)), y2026(11, 23))));
+    // 使用中はアーカイブ一覧に出ない
+    assert!(!listed(&f0()));
+}
+
+#[test]
+fn prj_08_archiving_again_restarts_the_month() {
+    let mut f = archived_b(None, y2026(1, 1));
+    f.core.restore_project(f.b).unwrap();
+    f.core.archive_project(f.b, today()).unwrap();
+    assert!(listed(&f));
 }
 
 #[test]

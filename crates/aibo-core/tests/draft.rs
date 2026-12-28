@@ -120,6 +120,6 @@ fn bad_edit_saves_nothing_and_archive_sees_draft() {
     assert_eq!(core.get_draft().unwrap().count(), 0);
 
     core.edit_draft(&[(t, DraftEdit::Project(b))]).unwrap();
-    assert!(core.archive_project(b).is_err());
-    core.archive_project(a).unwrap();
+    assert!(core.archive_project(b, d(12, 23)).is_err());
+    core.archive_project(a, d(12, 23)).unwrap();
 }

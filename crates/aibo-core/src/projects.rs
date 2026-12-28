@@ -1,6 +1,7 @@
 //! プロジェクト（06-projects）
 
 use crate::{invalid, Core, Error, Result};
+use chrono::{Months, NaiveDate};
 use rusqlite::params;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +46,27 @@ impl Core {
             .into_iter()
             .find(|p| p.id == id)
             .ok_or(Error::NotFound)
+    }
+
+    /// 設定画面の一覧に出すアーカイブ済みプロジェクト（優先順）。
+    /// アーカイブから1か月以上たち、直近6か月の実績がないもの（過去プロジェクト）は除く
+    pub fn listed_archived_projects(&self, today: NaiveDate) -> Result<Vec<Project>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id FROM projects
+             WHERE active=0 AND archived_date<=?1
+               AND NOT EXISTS (SELECT 1 FROM entries WHERE project_id=projects.id AND date>=?2)",
+        )?;
+        let past = stmt
+            .query_map(
+                params![today - Months::new(1), today - Months::new(6)],
+                |r| r.get(0),
+            )?
+            .collect::<std::result::Result<Vec<i64>, _>>()?;
+        Ok(self
+            .projects()?
+            .into_iter()
+            .filter(|p| !p.active && !past.contains(&p.id))
+            .collect())
     }
 
     /// id がなければ末尾に追加する
@@ -105,7 +127,7 @@ impl Core {
         })
     }
 
-    pub fn archive_project(&mut self, id: i64) -> Result<()> {
+    pub fn archive_project(&mut self, id: i64, today: NaiveDate) -> Result<()> {
         self.project(id)?;
         let count =
             |sql: &str| -> Result<i64> { Ok(self.conn.query_row(sql, [id], |r| r.get(0))?) };
@@ -143,8 +165,10 @@ impl Core {
         if self.settings()?.buffer_project_id == Some(id) {
             return invalid("バッファのプロジェクトはアーカイブできません");
         }
-        self.conn
-            .execute("UPDATE projects SET active=0 WHERE id=?1", [id])?;
+        self.conn.execute(
+            "UPDATE projects SET active=0, archived_date=?1 WHERE id=?2",
+            params![today, id],
+        )?;
         Ok(())
     }
 
@@ -191,8 +215,10 @@ impl Core {
     }
 
     pub fn restore_project(&mut self, id: i64) -> Result<()> {
-        self.conn
-            .execute("UPDATE projects SET active=1 WHERE id=?1", [id])?;
+        self.conn.execute(
+            "UPDATE projects SET active=1, archived_date=NULL WHERE id=?1",
+            [id],
+        )?;
         Ok(())
     }
 }
