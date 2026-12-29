@@ -531,6 +531,8 @@ input[type='color'] {
 .foot {
   position: sticky;
   bottom: 0;
+  /* 表の固定列より手前に出す */
+  z-index: 4;
   border-color: var(--accent);
 }
 .compact th,
