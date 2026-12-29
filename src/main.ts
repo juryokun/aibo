@@ -315,6 +315,7 @@ function setRange(kind: string | undefined) {
 /** 引数が id だけの操作 */
 const ID_COMMANDS = [
   'start_task',
+  'open_memo',
   'start_recurrence',
   'complete',
   'reopen',

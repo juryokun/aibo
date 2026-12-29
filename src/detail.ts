@@ -43,7 +43,7 @@ export function detailPanel(d: Detail) {
       )
       .join('') || '<p class="sub">記録なし</p>';
 
-  return `<div class="row" style="margin-bottom:10px">${button('close', '✕ 閉じる', 'title="Escでも閉じます"')}${actions}</div>
+  return `<div class="row" style="margin-bottom:10px">${button('close', '✕ 閉じる', 'title="Escでも閉じます"')}${actions}${button('open_memo', 'Suzuriでメモ', `data-id="${d.id}"`)}</div>
   <div class="card"><div class="grid">
    <label style="grid-column:1/-1">タスク名<input value="${esc(d.title)}" data-change="field" data-field="title" ${id} ${key('title')}></label>
    ${select(

@@ -39,6 +39,13 @@ aibo status
 - ホットキーは Raycast 側で利用者が割り当てる
 - 結果は Raycast の通知に出る
 
+## Suzuri との連携
+メモアプリ Suzuri とつながる。Suzuri がなくても aibo は使える。URL の仕様は [suzuri-url-api.md](../suzuri-url-api.md)（原本は Suzuri のリポジトリ）。
+
+- タスク詳細の「Suzuriでメモ」: `suzuri://open?key=aibo:<タスクID>&title=<名称>&project=<プロジェクト名>` を開く。Suzuri はそのキーのメモを開き、なければ作る
+- 開発用のビルドはキーを `aibo-dev:<タスクID>` にして、本番のメモと混ざらないようにする
+- 注意: Suzuri に URL が届くのは `/Applications` のインストール版
+
 ## 受け入れテスト
 | ID | 前提（F0 に追加。バッファ X を追加） | 操作 | 期待 |
 |---|---|---|---|

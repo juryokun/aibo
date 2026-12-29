@@ -61,6 +61,7 @@ interface Commands {
   restore_project: [Id, null];
   delete_project: [Id, null];
   detail: [Id, Detail | null];
+  open_memo: [Id, string];
   add_task: [
     {
       title: string;

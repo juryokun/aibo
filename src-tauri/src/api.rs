@@ -271,6 +271,46 @@ fn detail_view(core: &Core, id: i64, now: NaiveDateTime) -> Res<Value> {
     }))
 }
 
+/// クエリの値として使えるように、英数字と `-._~` 以外を `%XX` にする
+fn encode(text: &str) -> String {
+    text.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+/// メモとタスクを対応させるキー。開発用のビルドはデータベースが別なので、本番と分ける
+fn memo_key(id: i64) -> String {
+    let app = if cfg!(debug_assertions) {
+        "aibo-dev"
+    } else {
+        "aibo"
+    };
+    format!("{app}:{id}")
+}
+
+/// タスクのメモを Suzuri で開く URL。開くのは `main.rs`
+fn memo_url(core: &Core, id: i64) -> Res<String> {
+    let t = core.task(id).map_err(text)?;
+    let project = core
+        .projects()
+        .map_err(text)?
+        .into_iter()
+        .find(|p| p.id == t.project_id)
+        .map(|p| p.name)
+        .unwrap_or_default();
+    Ok(format!(
+        "suzuri://open?key={}&title={}&project={}",
+        encode(&memo_key(id)),
+        encode(&t.title),
+        encode(&project)
+    ))
+}
+
 /// 詳細パネルの項目をひとつ変える
 fn task_patch(field: &str, args: &Value) -> Res<TaskPatch> {
     let mut p = TaskPatch::default();
@@ -867,6 +907,7 @@ pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> 
                 .map_err(text)?;
         }
         "detail" => return detail_view(core, id_arg(args, "id")?, now),
+        "open_memo" => return Ok(json!(memo_url(core, id_arg(args, "id")?)?)),
         "update_task" => {
             let patch = task_patch(str_arg(args, "field")?, args)?;
             core.update_task(id_arg(args, "id")?, &patch)
@@ -955,6 +996,16 @@ mod tests {
     fn add(core: &mut Core, title: &str) {
         let args = json!({"projectId": 1, "title": title, "est": "2h", "importance": 2, "due": "2026-12-24"});
         run(core, "add_task", args);
+    }
+
+    #[test]
+    fn memo_url_of_task() {
+        let mut core = core();
+        add(&mut core, "a&b 調");
+        assert_eq!(
+            run(&mut core, "open_memo", json!({"id": 1})),
+            "suzuri://open?key=aibo-dev%3A1&title=a%26b%20%E8%AA%BF&project=%E3%83%90%E3%83%83%E3%83%95%E3%82%A1"
+        );
     }
 
     #[test]

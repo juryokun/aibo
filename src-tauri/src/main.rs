@@ -13,7 +13,25 @@ fn call(state: tauri::State<'_, Mutex<Core>>, name: String, args: Value) -> Resu
     let mut core = state
         .lock()
         .map_err(|_| "内部エラーが起きました。再起動してください".to_string())?;
-    api::handle(&mut core, &name, &args, chrono::Local::now().naive_local())
+    let result = api::handle(&mut core, &name, &args, chrono::Local::now().naive_local())?;
+    if name == "open_memo" {
+        if let Some(url) = result.as_str() {
+            open_url(url)?;
+        }
+    }
+    Ok(result)
+}
+
+/// URL を登録しているアプリ（Suzuri）に渡す
+fn open_url(url: &str) -> Result<(), String> {
+    let status = std::process::Command::new("/usr/bin/open")
+        .arg(url)
+        .status();
+    if status.is_ok_and(|s| s.success()) {
+        Ok(())
+    } else {
+        Err("Suzuri を開けません。/Applications に置いて一度起動してください".into())
+    }
 }
 
 fn database_path() -> PathBuf {
