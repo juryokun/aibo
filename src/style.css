@@ -38,6 +38,17 @@ header {
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
+/* 開発版の目印 */
+.dev header {
+  border-top: 4px solid #fe8019;
+}
+#dev {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fe8019;
+  color: #1d2021;
+  font-size: 12px;
+}
 .brand {
   width: 32px;
   height: 32px;

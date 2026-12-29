@@ -20,6 +20,7 @@ type Total = { day: string; key: GroupKey };
 /** 操作名ごとの引数と戻り値 */
 interface Commands {
   version: [Record<string, never>, number];
+  dev: [Record<string, never>, boolean];
   today: [{ day: string }, TodayView];
   tasks: [TaskFilter, TasksView];
   plan: [{ weeks: number; projectId: number | null }, PlanView];

@@ -798,6 +798,11 @@ async function watch() {
   }
 }
 
+// 開発版は本番と見分けられるようにする
+void call('dev', {}).then((dev) => {
+  document.documentElement.classList.toggle('dev', dev);
+  el('dev').hidden = !dev;
+});
 setInterval(tick, 1000);
 setInterval(() => void watch(), 1000);
 void watch();

@@ -7,6 +7,7 @@
 - 【仮】データは SQLite（WAL、busy_timeout 5秒）。本番（リリースビルド）は `~/Library/Application Support/aibo/aibo.db`、開発版（デバッグビルド。`pnpm start`、`cargo run`）は `~/Library/Application Support/aibo-dev/aibo.db`。環境変数 `AIBO_DB` があればそちらを使う
 - 【仮】現在日時は `aibo-core` に引数で渡す（テストで固定するため）
 - 外観は Gruvbox Dark 固定
+- 【仮】開発版（デバッグビルド）は本番と見分けられるようにする。ウィンドウ名を「aibo（開発版）」にし、画面の上端にオレンジの線と「開発版」の札を出す。`pnpm start` では Dock のアイコンも、本番のアイコンに「DEV」を重ねたもの（`src-tauri/icons/dev.*`）にする
 - 画面の上部（固定表示）: メニュー「今日・タスク・一括編集・見込み・工数・設定」と今日の日付、計測中のバー、エラーメッセージ。「サンプルに戻す」はモック専用で実装しない
 
 ## 開発環境

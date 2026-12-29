@@ -4,6 +4,7 @@ use aibo_core::{default_database_path, Core};
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use tauri::Manager;
 
 #[tauri::command]
 fn call(state: tauri::State<'_, Mutex<Core>>, name: String, args: Value) -> Result<Value, String> {
@@ -50,6 +51,15 @@ fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(core))
         .invoke_handler(tauri::generate_handler![call])
+        .setup(|app| {
+            // 開発版は本番と取り違えないようにウィンドウ名を変える
+            if cfg!(debug_assertions) {
+                if let Some(window) = app.get_webview_window("main") {
+                    window.set_title("aibo（開発版）")?;
+                }
+            }
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("起動に失敗しました");
 }

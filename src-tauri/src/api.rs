@@ -861,6 +861,7 @@ pub fn handle(core: &mut Core, name: &str, args: &Value, now: NaiveDateTime) -> 
     let done = Ok(Value::Null);
     match name {
         "version" => return Ok(json!(core.data_version().map_err(text)?)),
+        "dev" => return Ok(json!(cfg!(debug_assertions))),
         "today" => {
             let day = match args["day"].as_str() {
                 Some(s) if !s.is_empty() => date_of(s)?,
