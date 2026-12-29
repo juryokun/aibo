@@ -173,6 +173,8 @@ export interface PlanRow {
 
 export interface PlanView extends Frame {
   weeks: number;
+  projectId: number | null;
+  options: Option[];
   days: PlanDay[];
   rows: PlanRow[];
   work: string;

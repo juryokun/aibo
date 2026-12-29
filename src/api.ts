@@ -22,7 +22,7 @@ interface Commands {
   version: [Record<string, never>, number];
   today: [{ day: string }, TodayView];
   tasks: [TaskFilter, TasksView];
-  plan: [{ weeks: number }, PlanView];
+  plan: [{ weeks: number; projectId: number | null }, PlanView];
   report: [{ month: string; cell: Cell | null }, ReportView];
   bulk: [
     TaskFilter & { lateOnly: boolean; sort: string; keep: number[] | null },

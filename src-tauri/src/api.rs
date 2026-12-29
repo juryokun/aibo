@@ -511,6 +511,7 @@ const PLAN_WEEKS: u64 = 2;
 const PLAN_MAX_WEEKS: u64 = 4;
 
 /// 見込み画面。今日から `weeks` 週間分の割当（1〜4。指定がなければ2）。
+/// `projectId` は表示する行だけを絞り込む。割当と順位は全体で計算する。
 fn plan_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
     let weeks = args["weeks"]
         .as_u64()
@@ -520,6 +521,8 @@ fn plan_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
     let projects = core.projects().map_err(text)?;
     let calendar = core.calendar().map_err(text)?;
     let schedule = core.schedule(today).map_err(text)?;
+    let filter = args["projectId"].as_i64();
+    let options = project_options(&projects, &core.tasks().map_err(text)?);
     let dates: Vec<NaiveDate> = today.iter_days().take(weeks as usize * 7).collect();
 
     let days: Vec<Value> = dates
@@ -548,10 +551,13 @@ fn plan_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
         .ordered_tasks(today)
         .map_err(text)?
         .iter()
-        .map(|t| {
+        .filter_map(|t| {
             let held = t.is_held(today);
             if !held {
                 rank += 1;
+            }
+            if filter.is_some_and(|id| t.project_id != id) {
+                return None;
             }
             let plan = schedule.plans.get(&t.id);
             let cells: Vec<Value> = dates
@@ -564,7 +570,7 @@ fn plan_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                     })
                 })
                 .collect();
-            json!({
+            Some(json!({
                 "id": t.id,
                 "rank": (!held).then_some(rank),
                 "held": held,
@@ -573,12 +579,19 @@ fn plan_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                 "end": plan.and_then(|p| p.end).map(label_date),
                 "status": status_json(&schedule, t),
                 "cells": cells,
-            })
+            }))
         })
         .collect();
 
     let work = core.settings().map_err(text)?.work_min;
-    let screen = json!({"weeks": weeks, "days": days, "rows": rows, "work": format_duration(work)});
+    let screen = json!({
+        "weeks": weeks,
+        "projectId": filter,
+        "options": options,
+        "days": days,
+        "rows": rows,
+        "work": format_duration(work),
+    });
     Ok(merge(frame(core, &projects, now)?, screen))
 }
 
@@ -1181,6 +1194,29 @@ mod tests {
             (&json!(1), &json!("2h"))
         );
         assert_eq!(row["cells"][1]["due"], true);
+    }
+
+    #[test]
+    fn plan_filters_by_project() {
+        let mut core = core();
+        add(&mut core, "調査");
+        run(&mut core, "add_project", json!({}));
+        let args =
+            json!({"projectId": 2, "title": "実装", "est": "8h", "importance": 2, "due": ""});
+        run(&mut core, "add_task", args);
+
+        let all = run(&mut core, "plan", json!({"projectId": null}));
+        assert_eq!(all["rows"].as_array().map(Vec::len), Some(2));
+        assert_eq!(all["options"].as_array().map(Vec::len), Some(2));
+
+        // 順位と割当は、絞り込んでも全体で計算したまま
+        let one = run(&mut core, "plan", json!({"projectId": 2}));
+        assert_eq!(one["projectId"], 2);
+        assert_eq!(one["rows"], json!([all["rows"][1]]));
+        assert_eq!(one["rows"][0]["rank"], 2);
+
+        let none = run(&mut core, "plan", json!({"projectId": 99}));
+        assert_eq!(none["rows"], json!([]));
     }
 
     #[test]

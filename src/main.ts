@@ -199,7 +199,13 @@ async function fetchScreen(tab: Tab): Promise<Screen> {
     case 'tasks':
       return { tab, view: await call('tasks', state.filter) };
     case 'plan':
-      return { tab, view: await call('plan', { weeks: state.planWeeks }) };
+      return {
+        tab,
+        view: await call('plan', {
+          weeks: state.planWeeks,
+          projectId: state.filter.projectId,
+        }),
+      };
     case 'report':
       return {
         tab,

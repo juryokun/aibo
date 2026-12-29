@@ -11,6 +11,9 @@ type Filtered = {
   options: Option[];
 };
 
+export const projectFilter = (v: Pick<Filtered, 'projectId' | 'options'>) =>
+  `<select data-change="project" data-k="project" aria-label="プロジェクトで絞り込み"><option value="">全プロジェクト</option>${v.options.map((p) => `<option value="${p.id}" ${p.id === v.projectId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+
 export function filterBar(v: Filtered, extra = '') {
   const seg = [
     ['open', '未完了'],
@@ -37,7 +40,7 @@ export function filterBar(v: Filtered, extra = '') {
       )
       .join('')}`;
   return `<div class="row filters">${seg}
-    <select data-change="project" data-k="project" aria-label="プロジェクトで絞り込み"><option value="">全プロジェクト</option>${v.options.map((p) => `<option value="${p.id}" ${p.id === v.projectId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>${range}${extra}</div>`;
+    ${projectFilter(v)}${range}${extra}</div>`;
 }
 
 function openTable(v: OpenTasksView) {
