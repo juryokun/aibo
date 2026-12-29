@@ -60,8 +60,8 @@ function breakdownCard(s: Breakdown) {
 }
 
 export const reportScreen = (v: ReportView) =>
-  `<div class="card"><div class="row" style="justify-content:space-between"><h2>工数レポート</h2>
-   <div class="row">${button('month', '‹ 前月', `data-value="${v.prevMonth}"`)}<b>${v.monthLabel}</b>${button('month', '翌月 ›', `data-value="${v.nextMonth}"`)}${button('month', '今月', 'data-value=""')}</div></div>
+  `<div class="card"><div class="pin-block"><div class="row" style="justify-content:space-between"><h2>工数レポート</h2>
+   <div class="row">${button('month', '‹ 前月', `data-value="${v.prevMonth}"`)}<b>${v.monthLabel}</b>${button('month', '翌月 ›', `data-value="${v.nextMonth}"`)}${button('month', '今月', 'data-value=""')}</div></div></div>
    ${monthTable(v)}
    <div class="sub">セルをクリックすると内訳を修正できます。黄色の合計は、その日の勤務時間（半休などを反映）に満たない過去日です。</div></div>` +
   (v.selected ? breakdownCard(v.selected) : '');

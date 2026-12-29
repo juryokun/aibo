@@ -61,9 +61,9 @@ function openTable(v: OpenTasksView) {
    <td>${t.status ? `${t.end ?? '—'}<div>${statusHtml(t.status)}</div>` : '<span class="warn">計算対象外</span>'}</td></tr>`,
     )
     .join('');
-  return `<div class="sub">${v.rows.length}件（ルール順。順の番号は全体での順位）</div><table class="tasklist">
+  return `<div class="xscroll"><table class="tasklist pin-head">
    <tr><th>順</th><th>タスク</th><th>期限</th><th>終了見込み</th><th class="num">予定</th><th class="num">実績</th></tr>
-   ${rows || '<tr><td colspan="6" class="sub">条件に合うタスクはありません</td></tr>'}</table></div>
+   ${rows || '<tr><td colspan="6" class="sub">条件に合うタスクはありません</td></tr>'}</table></div></div>
    ${held ? `<div class="card"><h2>保留中 ${v.held.length}件</h2><table><tr><th>タスク</th><th>再開予定日</th><th>期限</th><th>終了見込み</th></tr>${held}</table>` : ''}`;
 }
 
@@ -77,10 +77,15 @@ function doneTable(v: DoneTasksView) {
    <td class="num">${t.est}</td><td class="num">${t.actual}</td></tr>`,
     )
     .join('');
-  return `<div class="sub">${v.rows.length}件 ・ 予定 ${v.estTotal} ・ 実績 ${v.actualTotal}</div><table>
+  return `<div class="xscroll"><table class="pin-head">
    <tr><th>タスク</th><th>完了日</th><th>期限</th><th class="num">予定</th><th class="num">実績</th></tr>
-   ${rows || '<tr><td colspan="5" class="sub">条件に合う完了タスクはありません</td></tr>'}</table>`;
+   ${rows || '<tr><td colspan="5" class="sub">条件に合う完了タスクはありません</td></tr>'}</table></div>`;
 }
 
+const summary = (v: TasksView) =>
+  v.state === 'done'
+    ? `${v.rows.length}件 ・ 予定 ${v.estTotal} ・ 実績 ${v.actualTotal}`
+    : `${v.rows.length}件（ルール順。順の番号は全体での順位）`;
+
 export const tasksScreen = (v: TasksView) =>
-  `${quickForm(v)}<div class="card"><h2>タスク一覧</h2>${filterBar(v)}${v.state === 'done' ? doneTable(v) : openTable(v)}</div>`;
+  `${quickForm(v)}<div class="card"><h2>タスク一覧</h2><div class="pin-block">${filterBar(v)}<div class="sub">${summary(v)}</div></div>${v.state === 'done' ? doneTable(v) : openTable(v)}</div>`;

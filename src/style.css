@@ -373,6 +373,26 @@ button.bad {
 .filters .btn {
   margin-right: -4px;
 }
+/* 表の直前に置く絞り込みなどは、表の見出しの行と一緒に main.ts の pinHeads がずらす。
+   間にすき間ができないよう、余白は margin でなく内側に取る */
+.pin-block {
+  display: flow-root;
+  position: relative;
+  z-index: 4;
+  background: var(--card);
+  padding-top: 8px;
+  transform: translateY(var(--pin, 0px));
+}
+.pin-block > .filters {
+  margin-bottom: 8px;
+}
+.xscroll {
+  overflow-x: auto;
+}
+/* Enter で上の行へ移った時に、残した行の下に隠れないようにする */
+.sheet :is(input, select) {
+  scroll-margin-top: calc(var(--top-h, 0px) + 140px);
+}
 /* 見込み */
 .off {
   background: color-mix(in srgb, var(--line) 55%, transparent);
@@ -441,6 +461,30 @@ button.bad {
 }
 #wide {
   padding-bottom: 12px;
+}
+/* 表の見出しの行（見込みと工数は日付）は、画面上部に届いたら残す。#wide は横スクロールする枠で sticky が
+   ページのスクロールに効かないため、ずらす量を main.ts の pinHeads が入れる */
+.gantt th,
+.report tr:first-child th,
+.pin-head tr:first-child th {
+  position: relative;
+  z-index: 2;
+  background: var(--card);
+  /* 枠線はずらすと残らないので、影で引く */
+  box-shadow: inset 0 -1px var(--line);
+  transform: translateY(var(--pin, 0px));
+}
+.gantt th.off {
+  background: color-mix(in srgb, var(--line) 55%, var(--card));
+}
+#wide .gantt th.name,
+#wide .report tr:first-child th.name {
+  z-index: 3;
+}
+/* 一括編集のタスク名の列は、横にも固定したままにする */
+.sheet tr:first-child th.stick {
+  position: sticky;
+  z-index: 3;
 }
 /* 工数 */
 td.cell {

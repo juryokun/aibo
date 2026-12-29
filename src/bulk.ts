@@ -163,8 +163,8 @@ export function bulkScreen(v: BulkView) {
      <div class="sub">列の順：タスク名 / プロジェクト名 / 期限（2027-01-15）/ 予定工数（1h30m など） / 重要度（高・中・低）。タブ区切りで、タスク名以外は省略できます。</div>
      <form id="paste"><textarea name="text" rows="4" data-k="paste"></textarea><button class="btn">下書きに追加</button></form></details>`;
   const all = v.rows.length > 0 && v.rows.every((t) => picked.has(t.id));
-  return `<div class="card"><h2>一括編集</h2>${filterBar(v, lateOnly)}${operationBar(v)}
-   <div id="wide"><table class="compact sheet"><tr><th><input type="checkbox" data-change="pickAll" data-k="pickAll" ${all ? 'checked' : ''} aria-label="すべて選択"></th>
+  return `<div class="card"><h2>一括編集</h2><div class="pin-block">${filterBar(v, lateOnly)}${operationBar(v)}</div>
+   <div id="wide"><table class="compact sheet pin-head"><tr><th><input type="checkbox" data-change="pickAll" data-k="pickAll" ${all ? 'checked' : ''} aria-label="すべて選択"></th>
    ${head}<th>${done ? '状態' : '終了見込み'}</th></tr>${rows}${last}</table></div>
    ${paste}${note ? `<div class="warn">${esc(note)}</div>` : ''}</div>${footer(v)}`;
 }
