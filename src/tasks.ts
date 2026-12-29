@@ -61,9 +61,9 @@ function openTable(v: OpenTasksView) {
    <td>${t.status ? `${t.end ?? '—'}<div>${statusHtml(t.status)}</div>` : '<span class="warn">計算対象外</span>'}</td></tr>`,
     )
     .join('');
-  return `<div class="xscroll"><table class="tasklist pin-head">
+  return `<table class="tasklist pin-head">
    <tr><th>順</th><th>タスク</th><th>期限</th><th>終了見込み</th><th class="num">予定</th><th class="num">実績</th></tr>
-   ${rows || '<tr><td colspan="6" class="sub">条件に合うタスクはありません</td></tr>'}</table></div></div>
+   ${rows || '<tr><td colspan="6" class="sub">条件に合うタスクはありません</td></tr>'}</table></div>
    ${held ? `<div class="card"><h2>保留中 ${v.held.length}件</h2><table><tr><th>タスク</th><th>再開予定日</th><th>期限</th><th>終了見込み</th></tr>${held}</table>` : ''}`;
 }
 
@@ -77,9 +77,9 @@ function doneTable(v: DoneTasksView) {
    <td class="num">${t.est}</td><td class="num">${t.actual}</td></tr>`,
     )
     .join('');
-  return `<div class="xscroll"><table class="pin-head">
+  return `<table class="pin-head">
    <tr><th>タスク</th><th>完了日</th><th>期限</th><th class="num">予定</th><th class="num">実績</th></tr>
-   ${rows || '<tr><td colspan="5" class="sub">条件に合う完了タスクはありません</td></tr>'}</table></div>`;
+   ${rows || '<tr><td colspan="5" class="sub">条件に合う完了タスクはありません</td></tr>'}</table>`;
 }
 
 const summary = (v: TasksView) =>

@@ -16,6 +16,11 @@
 }
 body {
   margin: 0;
+  /* ページ全体ではなく本文（main）と詳細パネルをスクロールさせる */
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--bg);
   color: var(--text);
   font:
@@ -60,15 +65,37 @@ nav button.on {
   align-items: center;
 }
 #layout {
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: flex-start;
 }
+/* 横に長い表も main がまとめて流す。表を入れ子の枠で流すと sticky が効かない。
+   padding を付けると固定位置がその分ずれるので、余白は中の要素の margin で取る */
 main {
   flex: 1;
   min-width: 0;
-  padding: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
+  height: 100%;
+  overflow: auto;
+}
+/* 中身の幅。表が本文より広ければ表に合わせ、sticky が横スクロールの端まで効くようにする */
+#page {
+  display: flow-root;
+  min-width: min-content;
+}
+#page > * {
+  --gutter: max(20px, calc((var(--main-w, 100%) - 1160px) / 2));
+  margin-left: var(--gutter);
+  margin-right: var(--gutter);
+}
+main.full > #page > * {
+  --gutter: 20px;
+}
+#page > :first-child {
+  margin-top: 20px;
+}
+#page > :last-child {
+  margin-bottom: 20px;
 }
 aside {
   width: clamp(360px, 44%, 520px);
@@ -373,25 +400,32 @@ button.bad {
 .filters .btn {
   margin-right: -4px;
 }
-/* 表の直前に置く絞り込みなどは、表の見出しの行と一緒に main.ts の pinHeads がずらす。
-   間にすき間ができないよう、余白は margin でなく内側に取る */
+/* 表の見出しの行と直前の絞り込み（.pin-block）は、本文の上端に届いたら残す */
+.card:has(table:is(.gantt, .report, .pin-head)),
+.card:has(table:is(.gantt, .report, .pin-head)) #wide {
+  overflow: visible;
+}
 .pin-block {
   display: flow-root;
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 4;
   background: var(--card);
   padding-top: 8px;
-  transform: translateY(var(--pin, 0px));
 }
 .pin-block > .filters {
   margin-bottom: 8px;
 }
-.xscroll {
-  overflow-x: auto;
+/* 表を横に流しても、表の外の行は見える幅に残す（36px は本文の余白とカードの内側） */
+.pin-block > *,
+.card:has(table.gantt) > :is(h2, .row, .sub) {
+  position: sticky;
+  left: 36px;
+  max-width: calc(var(--main-w, 100%) - 72px);
 }
 /* Enter で上の行へ移った時に、残した行の下に隠れないようにする */
 .sheet :is(input, select) {
-  scroll-margin-top: calc(var(--top-h, 0px) + 140px);
+  scroll-margin-top: 140px;
 }
 /* 見込み */
 .off {
@@ -462,17 +496,15 @@ button.bad {
 #wide {
   padding-bottom: 12px;
 }
-/* 表の見出しの行（見込みと工数は日付）は、画面上部に届いたら残す。#wide は横スクロールする枠で sticky が
-   ページのスクロールに効かないため、ずらす量を main.ts の pinHeads が入れる */
 .gantt th,
 .report tr:first-child th,
 .pin-head tr:first-child th {
-  position: relative;
+  position: sticky;
+  top: var(--pin-h, 0px);
   z-index: 2;
   background: var(--card);
-  /* 枠線はずらすと残らないので、影で引く */
+  /* 枠線は固定すると残らないので、影で引く */
   box-shadow: inset 0 -1px var(--line);
-  transform: translateY(var(--pin, 0px));
 }
 .gantt th.off {
   background: color-mix(in srgb, var(--line) 55%, var(--card));
@@ -483,7 +515,6 @@ button.bad {
 }
 /* 一括編集のタスク名の列は、横にも固定したままにする */
 .sheet tr:first-child th.stick {
-  position: sticky;
   z-index: 3;
 }
 /* 工数 */
@@ -575,6 +606,8 @@ input[type='color'] {
 .foot {
   position: sticky;
   bottom: 0;
+  left: 20px;
+  width: calc(var(--main-w, 100%) - 40px);
   /* 表の固定列より手前に出す */
   z-index: 4;
   border-color: var(--accent);

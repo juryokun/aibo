@@ -49,8 +49,6 @@ function renderSide() {
   const side = el('side');
   side.hidden = !detail;
   const top = el('top').offsetHeight;
-  // Enter で行を移る時の余白にも使う
-  document.documentElement.style.setProperty('--top-h', `${top}px`);
   side.style.top = `${top}px`;
   side.style.height = `calc(100vh - ${top}px)`;
   side.innerHTML = detail ? detailPanel(detail) : '';
@@ -166,7 +164,6 @@ function render() {
   if (!screen) return;
   const restore = keepInputs();
   const scroll = el('side').scrollTop;
-  const across = $('wide')?.scrollLeft ?? 0;
   const mark = screen.view.draftCount ? ' ●' : '';
   el('nav').innerHTML = TABS.map(([key, label]) =>
     key
@@ -174,37 +171,27 @@ function render() {
       : `<button disabled title="準備中">${label}</button>`,
   ).join('');
   el('date').textContent = screen.view.todayLabel;
-  el('main').innerHTML = screenHtml(screen);
-  el('main').style.maxWidth = screen.tab === 'bulk' ? 'none' : '';
+  el('page').innerHTML = screenHtml(screen);
+  el('main').classList.toggle('full', screen.tab === 'bulk');
   renderBar();
   renderSide();
   const add = $('detailAdd');
   if (add && detail) add.dataset.task = String(detail.id);
   el('side').scrollTop = scroll;
-  const wide = $('wide');
-  if (wide) wide.scrollLeft = across;
-  // フォーカスを戻す前にずらす（戻した欄の元の位置へ画面が動かないように）
-  pinHeads();
+  measure();
   restore();
   syncDayForm(false);
 }
 
-// 表の見出しの行を上部の帯の下に残す。直前に絞り込みなど（.pin-block）があれば、
-// まとめて一つの塊として残す
-function pinHeads() {
-  const top = el('top').offsetHeight;
-  const tables = document.querySelectorAll<HTMLTableElement>(
-    'table.gantt, table.report, table.pin-head',
-  );
-  for (const table of tables) {
-    const card = table.closest<HTMLElement>('.card');
-    if (!card) continue;
-    const block = card.querySelector<HTMLElement>('.pin-block');
-    const box = table.getBoundingClientRect();
-    const start = box.top - (block?.offsetHeight ?? 0);
-    const limit = box.height - table.rows[0].offsetHeight;
-    const shift = Math.min(Math.max(top - start, 0), limit);
-    card.style.setProperty('--pin', `${shift}px`);
+// CSS の固定で使う寸法を入れる。固定そのものは CSS（sticky）が行う
+function measure() {
+  const main = el('main');
+  main.style.setProperty('--main-w', `${main.clientWidth}px`);
+  for (const block of main.querySelectorAll<HTMLElement>('.pin-block')) {
+    block.parentElement?.style.setProperty(
+      '--pin-h',
+      `${block.offsetHeight}px`,
+    );
   }
 }
 
@@ -719,8 +706,7 @@ document.addEventListener('change', (ev) => {
   if (!typed(field) && field.dataset.change) void save(field);
 });
 
-window.addEventListener('scroll', pinHeads, { passive: true });
-window.addEventListener('resize', pinHeads);
+window.addEventListener('resize', measure);
 
 // toggle は伝わらないので、キャプチャで受ける
 document.addEventListener(
