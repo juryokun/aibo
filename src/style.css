@@ -391,6 +391,30 @@ button.bad {
   font-size: 13px;
   padding-right: 10px;
 }
+/* 番号は左に置き、プロジェクト名とタスク名の2行の中央にそろえる */
+.gantt .task {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 8px;
+}
+.gantt .task > div {
+  grid-column: 2;
+}
+.gantt .task > .rank {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 16px;
+  line-height: 28px;
+}
+.gantt .proj {
+  font-size: 10px;
+}
+.gantt .proj .dot {
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+}
 .bar {
   height: 18px;
   border-radius: 4px;

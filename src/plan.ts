@@ -1,5 +1,5 @@
 // 見込みの画面
-import { button, esc, rowAttr, statusHtml, titleLink } from './html';
+import { button, esc, pname, rowAttr, statusHtml, titleLink } from './html';
 import type { PlanView } from './types';
 
 export function planScreen(v: PlanView) {
@@ -13,8 +13,8 @@ export function planScreen(v: PlanView) {
     .map(
       (
         t,
-      ) => `<tr ${rowAttr(t.id)}><td class="name">${t.rank ? `<span class="rank">${t.rank}</span> ` : ''}${titleLink(t.id, t.title)}${t.held ? ' <span class="warn">保留</span>' : ''}<div class="sub">見込み ${t.end ?? '—'}　${statusHtml(t.status)}</div></td>
-   ${t.cells.map((c, i) => `<td class="${v.days[i].off ? 'off' : ''} ${c.due ? 'dl' : ''} ${c.on ? 'st' : ''}">${c.time ? `<div class="bar" style="background:${esc(t.color)}">${c.time}</div>` : ''}</td>`).join('')}</tr>`,
+      ) => `<tr ${rowAttr(t.id)}><td class="name"><div class="task">${t.rank ? `<span class="rank">${t.rank}</span>` : ''}<div class="sub proj">${pname(t.project)}</div><div class="title">${titleLink(t.id, t.title)}${t.held ? ' <span class="warn">保留</span>' : ''}</div><div class="sub end">見込み ${t.end ?? '—'}　${statusHtml(t.status)}</div></div></td>
+   ${t.cells.map((c, i) => `<td class="${v.days[i].off ? 'off' : ''} ${c.due ? 'dl' : ''} ${c.on ? 'st' : ''}">${c.time ? `<div class="bar" style="background:${esc(t.project.color)}">${c.time}</div>` : ''}</td>`).join('')}</tr>`,
     )
     .join('');
   const weeks = [1, 2, 3, 4]

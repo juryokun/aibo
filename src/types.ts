@@ -165,7 +165,7 @@ export interface PlanRow {
   rank: number | null;
   held: boolean;
   title: string;
-  color: string;
+  project: Project;
   end: string | null;
   status: Status[];
   cells: { time: string | null; due: boolean; on: boolean }[];

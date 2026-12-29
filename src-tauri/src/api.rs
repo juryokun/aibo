@@ -569,7 +569,7 @@ fn plan_view(core: &Core, args: &Value, now: NaiveDateTime) -> Res<Value> {
                 "rank": (!held).then_some(rank),
                 "held": held,
                 "title": t.title,
-                "color": project_json(&projects, t.project_id)["color"],
+                "project": project_json(&projects, t.project_id),
                 "end": plan.and_then(|p| p.end).map(label_date),
                 "status": status_json(&schedule, t),
                 "cells": cells,
