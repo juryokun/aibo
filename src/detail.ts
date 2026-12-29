@@ -1,5 +1,5 @@
 // タスク詳細パネル
-import { button, durBox, esc, statusHtml } from './html';
+import { button, durBox, esc, memoButton, statusHtml } from './html';
 import { state } from './state';
 import type { Detail } from './types';
 
@@ -43,7 +43,7 @@ export function detailPanel(d: Detail) {
       )
       .join('') || '<p class="sub">記録なし</p>';
 
-  return `<div class="row" style="margin-bottom:10px">${button('close', '✕ 閉じる', 'title="Escでも閉じます"')}${actions}${button('open_memo', 'Suzuriでメモ', `data-id="${d.id}"`)}</div>
+  return `<div class="row" style="margin-bottom:10px">${button('close', '✕ 閉じる', 'title="Escでも閉じます"')}${actions}${memoButton(d.id, 'Suzuriでメモ')}</div>
   <div class="card"><div class="grid">
    <label style="grid-column:1/-1">タスク名<input value="${esc(d.title)}" data-change="field" data-field="title" ${id} ${key('title')}></label>
    ${select(

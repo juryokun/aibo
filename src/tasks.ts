@@ -1,5 +1,13 @@
 // タスク一覧の画面
-import { button, esc, pname, rowAttr, statusHtml, titleLink } from './html';
+import {
+  button,
+  esc,
+  memoButton,
+  pname,
+  rowAttr,
+  statusHtml,
+  titleLink,
+} from './html';
 import { quickForm } from './today';
 import type { DoneTasksView, OpenTasksView, Option, TasksView } from './types';
 
@@ -47,7 +55,7 @@ function openTable(v: OpenTasksView) {
   const rows = v.rows
     .map(
       (t) => `<tr ${rowAttr(t.id)}><td><span class="rank">${t.rank}</span></td>
-   <td class="name">${t.pinned ? '📌 ' : ''}${titleLink(t.id, t.title)}<div class="sub">${pname(t.project)} ・ 重要度${t.importance}${t.start ? ` ・ ${t.start}` : ''}</div></td>
+   <td class="name">${t.pinned ? '📌 ' : ''}${titleLink(t.id, t.title)}<div class="sub">${pname(t.project)} ・ 重要度${t.importance}${t.start ? ` ・ ${t.start}` : ''} ${memoButton(t.id, 'Suzuri', 'mini')}</div></td>
    <td>${t.due ?? '—'}</td><td>${t.end ?? '—'}<div>${statusHtml(t.status)}</div></td>
    <td class="num">${t.est}</td><td class="num">${t.actual}</td></tr>`,
     )
@@ -56,7 +64,7 @@ function openTable(v: OpenTasksView) {
     .map(
       (
         t,
-      ) => `<tr ${rowAttr(t.id)}><td class="name">${titleLink(t.id, t.title)}<div class="sub">${esc(t.reason || '理由未入力')}</div></td>
+      ) => `<tr ${rowAttr(t.id)}><td class="name">${titleLink(t.id, t.title)}<div class="sub">${esc(t.reason || '理由未入力')} ${memoButton(t.id, 'Suzuri', 'mini')}</div></td>
    <td>${t.resume ?? '未定'}</td><td>${t.due ?? '—'}</td>
    <td>${t.status ? `${t.end ?? '—'}<div>${statusHtml(t.status)}</div>` : '<span class="warn">計算対象外</span>'}</td></tr>`,
     )
@@ -72,7 +80,7 @@ function doneTable(v: DoneTasksView) {
     .map(
       (
         t,
-      ) => `<tr ${rowAttr(t.id)}><td class="name">${titleLink(t.id, t.title)}<div class="sub">${pname(t.project)}</div></td>
+      ) => `<tr ${rowAttr(t.id)}><td class="name">${titleLink(t.id, t.title)}<div class="sub">${pname(t.project)} ${memoButton(t.id, 'Suzuri', 'mini')}</div></td>
    <td>${t.doneDate}</td><td>${t.due ?? '—'}${t.overdue ? '<div class="bad">期限超過</div>' : ''}</td>
    <td class="num">${t.est}</td><td class="num">${t.actual}</td></tr>`,
     )

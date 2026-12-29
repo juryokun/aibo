@@ -1,9 +1,9 @@
 // 画面の表示と入力だけを担当する。計算と入力の解釈は Rust 側（src-tauri/src/api.rs）。
-import { call, type Command } from './api';
+import { call, memoExists, type Command } from './api';
 import { bulkScreen } from './bulk';
 import { detailPanel } from './detail';
 import type { BulkView } from './types';
-import { button, esc, pname } from './html';
+import { button, esc, memoLook, pname } from './html';
 import { planScreen } from './plan';
 import { reportScreen } from './report';
 import { settingsScreen, syncDayForm } from './settings';
@@ -181,6 +181,7 @@ function render() {
   measure();
   restore();
   syncDayForm(false);
+  void checkMemo();
 }
 
 // CSS の固定で使う寸法を入れる。固定そのものは CSS（sticky）が行う
@@ -245,6 +246,32 @@ async function load() {
   if (!detail) state.detailId = null;
   loadedAt = Date.now();
   render();
+}
+
+// 外部コマンドを呼ぶので、画面の表示は待たせない。
+// 描き直すと入力中の値が消えるので、ボタンの見た目だけを書き換える
+let memoCheck = 0;
+async function checkMemo() {
+  const buttons = [...document.querySelectorAll<HTMLElement>('[data-memo]')];
+  if (!buttons.length) return;
+  const ids = [...new Set(buttons.map((b) => Number(b.dataset.memo)))];
+  const check = ++memoCheck;
+  const memo = await memoExists(ids).then(
+    (found) => ({
+      found: new Set(ids.filter((_, i) => found?.[i])),
+      error: '',
+    }),
+    (e: unknown) => ({ found: new Set<number>(), error: String(e) }),
+  );
+  if (check !== memoCheck) return; // 後から始めた確認がある
+  state.memo = memo;
+  // 待つ間に描き直されることがあるので、ボタンを取り直す
+  for (const button of document.querySelectorAll<HTMLElement>('[data-memo]')) {
+    const { cls, title } = memoLook(Number(button.dataset.memo));
+    button.classList.remove('has-memo', 'memo-unknown');
+    if (cls) button.classList.add(cls);
+    button.title = title;
+  }
 }
 
 function openDetail(id: number) {
@@ -708,6 +735,8 @@ document.addEventListener('change', (ev) => {
 });
 
 window.addEventListener('resize', measure);
+// Suzuri でメモを作って戻ってきたら、すぐに反映する
+window.addEventListener('focus', () => void checkMemo());
 
 // toggle は伝わらないので、キャプチャで受ける
 document.addEventListener(

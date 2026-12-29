@@ -395,6 +395,33 @@ input[type='url'] {
 button.bad {
   color: var(--bad);
 }
+/* 一覧の行の中に置く小さいボタン */
+button.btn.mini {
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 0 6px;
+  margin-left: 6px;
+  color: var(--sub);
+}
+/* Suzuri にメモがあるタスクは、ボタンを色付きにして角に丸印を付ける */
+button.btn.has-memo {
+  position: relative;
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 18%, var(--card));
+}
+button.has-memo::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+button.btn.memo-unknown {
+  border: 1px dashed var(--warn);
+}
 /* 詳細パネルを開いている間は、一覧を詰める（プロジェクトはパネルで分かる） */
 #layout:has(> aside:not([hidden])) table.list :is(th, td):nth-child(3) {
   display: none;

@@ -284,7 +284,7 @@ fn encode(text: &str) -> String {
 }
 
 /// メモとタスクを対応させるキー。開発用のビルドはデータベースが別なので、本番と分ける
-fn memo_key(id: i64) -> String {
+pub fn memo_key(id: i64) -> String {
     let app = if cfg!(debug_assertions) {
         "aibo-dev"
     } else {

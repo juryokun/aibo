@@ -108,3 +108,7 @@ export const call = <K extends Command>(
   name: K,
   args: Commands[K][0],
 ): Promise<Commands[K][1]> => invoke('call', { name, args });
+
+/** それぞれのタスクのメモが Suzuri にあるか（ids の順）。Suzuri がなければ null */
+export const memoExists = (ids: number[]): Promise<boolean[] | null> =>
+  invoke('memo_exists', { ids });

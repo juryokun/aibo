@@ -17,6 +17,8 @@ export const state = {
   planWeeks: 2,
   /** 詳細パネルで開いているタスク */
   detailId: null as number | null,
+  /** Suzuri にメモがあるタスク。確認できなかったときは error に理由を入れる */
+  memo: { found: new Set<number>(), error: '' },
   confirmDelete: false,
   /** 設定画面で削除の確認中のプロジェクト */
   confirmProject: null as number | null,

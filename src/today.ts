@@ -1,5 +1,5 @@
 // 今日の画面
-import { button, durBox, esc, pname, titleLink } from './html';
+import { button, durBox, esc, memoButton, pname, titleLink } from './html';
 import { state } from './state';
 import type { Frame, TodayTask, TodayView } from './types';
 
@@ -46,7 +46,7 @@ function listCard(v: TodayView) {
         t,
       ) => `<tr data-row="${t.id}" class="${t.running ? 'running' : ''} ${t.done ? 'finished' : ''} ${state.detailId === t.id ? 'picked' : ''}">
    <td>${t.done ? '<span class="rank done" aria-label="完了">✓</span>' : `<span class="rank">${t.rank ?? ''}</span>`}</td>
-   <td>${titleLink(t.id, t.title)}<div class="sub">期限 ${t.due ?? '—'}${t.startNote ? ` <span class="warn">${t.startNote}</span>` : ''}</div></td>
+   <td>${titleLink(t.id, t.title)}<div class="sub">期限 ${t.due ?? '—'}${t.startNote ? ` <span class="warn">${t.startNote}</span>` : ''} ${memoButton(t.id, 'Suzuri', 'mini')}</div></td>
    <td class="nowrap">${projectSelect(v, t)}</td><td class="num">${t.planned}</td>
    <td class="num">${durBox(t.est, `data-change="est" data-id="${t.id}" data-k="est${t.id}" aria-label="予定工数"`)}</td>
    <td class="num">${t.actual}</td>
